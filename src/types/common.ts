@@ -243,6 +243,11 @@ export abstract class Device<
     return appliesOnWeekday(entry.weekdays, today);
   }
 
+  /** Whether the entry's own on/off control is on (devices with `hasEntryToggle`). */
+  isEntryEnabled(entry: ScheduleEntry): boolean {
+    return this.getDisplayStatus(entry) !== EntryStatus.DISABLED;
+  }
+
   /** Show “skip for today” in the row menu (devices with `hasTodaySkip` may override). */
   canSkipEntryForToday(_entry: ScheduleEntry): boolean {
     return false;

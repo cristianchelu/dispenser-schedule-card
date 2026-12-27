@@ -1,6 +1,7 @@
 import { Device } from "../types/common";
 import { HomeAssistant } from "../types/ha";
 import CustomDevice from "./CustomDevice";
+import OpenPetBowlDevice from "./OpenPetBowlDevice";
 import PetKitDevice from "./PetKitDevice";
 import PetLibroDevice from "./PetLibroDevice";
 import XiaomiSmartFeeder from "./XiaomiSmartFeeder";
@@ -20,6 +21,7 @@ export type { XiaomiSmartFeederDeviceConfig } from "./XiaomiSmartFeeder";
 export type { XiaomiSmartPetFeeder2DeviceConfig } from "./XiaomiSmartPetFeeder2";
 
 import type { CustomDeviceConfig } from "./CustomDevice";
+import type { OpenPetBowlDeviceConfig } from "./OpenPetBowlDevice";
 import type { PetKitDeviceConfig } from "./PetKitDevice";
 import type { PetLibroDeviceConfig } from "./PetLibroDevice";
 import type { XiaomiSmartFeederDeviceConfig } from "./XiaomiSmartFeeder";
@@ -27,6 +29,7 @@ import type { XiaomiSmartPetFeeder2DeviceConfig } from "./XiaomiSmartPetFeeder2"
 
 export type DeviceConfig =
   | CustomDeviceConfig
+  | OpenPetBowlDeviceConfig
   | PetKitDeviceConfig
   | PetLibroDeviceConfig
   | XiaomiSmartFeederDeviceConfig
@@ -43,6 +46,8 @@ export function createDevice(
       return new XiaomiSmartFeeder(deviceConfig, hass);
     case "xiaomi-smart-feeder-2":
       return new XiaomiSmartPetFeeder2(deviceConfig, hass);
+    case "openpetbowl":
+      return new OpenPetBowlDevice(deviceConfig, hass);
     case "petkit":
       return new PetKitDevice(deviceConfig, hass);
     case "petlibro":

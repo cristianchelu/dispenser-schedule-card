@@ -1,10 +1,10 @@
 import { NativeStatusDisplay, ScheduleEntry } from "../types/common";
 import localize from "../localization";
 import OpenPetBowlDevice, {
-  type OpenPetBowlDeviceConfig,
+  type OpenPetBowlBaseConfig,
 } from "./OpenPetBowlDevice";
 
-export interface PetKitDeviceConfig extends OpenPetBowlDeviceConfig {
+export interface PetKitDeviceConfig extends OpenPetBowlBaseConfig {
   type: "petkit";
 }
 

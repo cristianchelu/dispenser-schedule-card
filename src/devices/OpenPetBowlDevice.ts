@@ -6,11 +6,14 @@ import {
   DeviceConfigError,
   DeviceDisplayInfo,
   EditScheduleEntry,
+  EntryLabelConstraints,
   EntryFieldDescriptor,
   EntryFieldRole,
   EntryStatus,
   GlobalToggleInfo,
+  NativeStatusDisplay,
   ScheduleEntry,
+  WeeklySchedulePolicy,
   isEntryStatus,
 } from "../types/common";
 import { HomeAssistant } from "../types/ha";
@@ -22,12 +25,18 @@ const DOMAIN_PRIORITY: Record<string, number> = {
   sensor: 2,
 };
 
-export interface OpenPetBowlDeviceConfig {
+const DEFAULT_MAX_ENTRIES = 10;
+
+export interface OpenPetBowlBaseConfig {
   type: string;
   /** Home Assistant device registry id. */
   device_id?: string;
   /** Override schedule entity when discovery is ambiguous. */
   entity?: string;
+}
+
+export interface OpenPetBowlDeviceConfig extends OpenPetBowlBaseConfig {
+  type: "openpetbowl";
 }
 
 export interface OpenPetBowlAmount {
@@ -45,15 +54,31 @@ export interface OpenPetBowlActions {
   remove?: string;
   skip_today?: string;
   unskip_today?: string;
+  enable?: string;
+  disable?: string;
+}
+
+export interface OpenPetBowlLabels {
+  required?: boolean;
+  min_length?: number;
+  max_length?: number;
+  /** Regular expression the whole label must match, as in HTML `pattern`. */
+  pattern?: string;
 }
 
 export interface OpenPetBowlCapabilities {
   compartments: number;
   amount: OpenPetBowlAmount;
-  weekly?: boolean;
+  /** Most rows the feeder can store. */
+  max_entries?: number;
+  weekly?: boolean | { allow_never?: boolean };
   today_skip?: boolean;
   global_toggle?: boolean;
-  labels?: boolean | { required?: boolean };
+  /** Each row can be switched on and off by itself. */
+  entry_toggle?: boolean;
+  /** Each row can play a sound to call the pet. */
+  call_sound?: boolean;
+  labels?: boolean | OpenPetBowlLabels;
   actions?: OpenPetBowlActions;
 }
 
@@ -69,6 +94,20 @@ export interface OpenPetBowlRow {
   enabled?: boolean;
   today?: boolean;
   readonly?: boolean;
+  call_sound?: boolean;
+}
+
+/** Row as sent back in the `set` action. */
+interface OpenPetBowlWriteRow {
+  /** Missing on a new row: the provider assigns keys, not the card. */
+  key?: string;
+  hour: number;
+  minute: number;
+  values: number[];
+  weekdays?: readonly Weekday[];
+  label?: string;
+  enabled?: boolean;
+  call_sound?: boolean;
 }
 
 function coerceInt(v: unknown, fallback: number): number {
@@ -120,31 +159,45 @@ export function isOpenPetBowlCapabilities(
   );
 }
 
-function labelConstraints(labels: OpenPetBowlCapabilities["labels"]):
-  | false
-  | {
-      required: boolean;
-      minLength: number;
-      maxLength: number;
-      pattern: string;
-    } {
+function labelConstraints(
+  labels: OpenPetBowlCapabilities["labels"]
+): false | EntryLabelConstraints {
   if (!labels) return false;
-  const required = typeof labels === "object" ? !!labels.required : false;
+  const rules: OpenPetBowlLabels = typeof labels === "object" ? labels : {};
+  const required = !!rules.required;
   return {
     required,
-    minLength: required ? 1 : 0,
-    maxLength: 50,
-    pattern: ".*",
+    minLength: coerceInt(rules.min_length, required ? 1 : 0),
+    maxLength: coerceInt(rules.max_length, 50),
+    // A required label must not be only whitespace.
+    pattern: rules.pattern || (required ? ".*\\S.*" : ".*"),
   };
 }
 
-function isOpenPetBowlAttrs(
+function weeklyPolicy(
+  weekly: OpenPetBowlCapabilities["weekly"]
+): WeeklySchedulePolicy {
+  if (weekly === false) return false;
+  return {
+    allowNever: typeof weekly === "object" && !!weekly?.allow_never,
+  };
+}
+
+/** The provider's own id is sent back exactly as published. */
+function parseProviderDeviceId(raw: unknown): string | number | null {
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  if (typeof raw === "string" && raw.trim() !== "") return raw;
+  return null;
+}
+
+export function isOpenPetBowlAttrs(
   attrs: Record<string, unknown> | undefined
 ): boolean {
   if (!attrs) return false;
   return (
     isOpenPetBowlCapabilities(attrs.capabilities) &&
-    Array.isArray(attrs.schedule)
+    // `null` means the provider has not read the schedule yet.
+    (Array.isArray(attrs.schedule) || attrs.schedule === null)
   );
 }
 
@@ -197,18 +250,20 @@ function rowToSchedule(row: OpenPetBowlRow): ScheduleEntry {
     status,
     weekdays: wds?.length === ALL_WEEKDAYS.length ? undefined : wds,
     readonly: !!row.readonly,
+    callSound: row.call_sound,
   };
 }
 
 interface ResolvedConfig {
   scheduleEntity: string | null;
-  cloudDeviceId: number | null;
-  openPetBowl: boolean;
+  providerDeviceId: string | number | null;
+  /** False until the provider has published the feeder's actual rows. */
+  scheduleKnown: boolean;
   errors: DeviceConfigError[];
 }
 
 function resolveConfig(
-  config: OpenPetBowlDeviceConfig,
+  config: OpenPetBowlBaseConfig,
   hass: HomeAssistant
 ): ResolvedConfig {
   const errors: DeviceConfigError[] = [];
@@ -220,20 +275,17 @@ function resolveConfig(
     errors.push({ field: "device.entity" });
   }
   const st = scheduleEntity ? hass.states[scheduleEntity] : undefined;
-  const openPetBowl = isOpenPetBowlAttrs(st?.attributes);
-  let cloudDeviceId: number | null = null;
-  const raw = st?.attributes?.device_id;
-  if (raw != null) {
-    const n = typeof raw === "number" ? raw : parseInt(String(raw), 10);
-    if (Number.isFinite(n)) cloudDeviceId = n;
-  }
-  if (config.device_id && scheduleEntity && !cloudDeviceId) {
+  const scheduleKnown =
+    isOpenPetBowlAttrs(st?.attributes) &&
+    Array.isArray(st?.attributes?.schedule);
+  const providerDeviceId = parseProviderDeviceId(st?.attributes?.device_id);
+  if (config.device_id && scheduleEntity && providerDeviceId === null) {
     errors.push({ field: "device" });
   }
   return {
     scheduleEntity: scheduleEntity ?? null,
-    cloudDeviceId,
-    openPetBowl,
+    providerDeviceId,
+    scheduleKnown,
     errors,
   };
 }
@@ -243,12 +295,14 @@ function resolveConfig(
  * Discovers the schedule entity by capabilities + `schedule[]`.
  */
 export default class OpenPetBowlDevice<
-  TConfig extends OpenPetBowlDeviceConfig = OpenPetBowlDeviceConfig,
+  TConfig extends OpenPetBowlBaseConfig = OpenPetBowlDeviceConfig,
 > extends Device<TConfig> {
   protected resolved: ResolvedConfig;
   protected nativeStatusByKey = new Map<string, string>();
   /** Provider's verdict on whether each row runs today, by key. */
   protected todayByKey = new Map<string, boolean>();
+  /** Each row's own on/off state, by key. Missing means on. */
+  protected enabledByKey = new Map<string, boolean>();
 
   constructor(deviceConfig: TConfig, hass: HomeAssistant) {
     super(deviceConfig, hass);
@@ -273,20 +327,24 @@ export default class OpenPetBowlDevice<
 
   get capabilities(): DeviceCapabilities {
     const caps = this.bowlCapabilities;
-    const hasId = !!this.deviceConfig.device_id;
+    // Writing on top of an unread schedule could erase it, see `set`.
+    const canWrite =
+      !!this.deviceConfig.device_id && this.resolved.scheduleKnown;
     const actions = caps?.actions ?? {};
-    const canWrite = hasId && (!!actions.add || !!actions.set);
     return {
-      hasEntryToggle: false,
+      hasEntryToggle:
+        canWrite &&
+        !!caps?.entry_toggle &&
+        ((!!actions.enable && !!actions.disable) || !!actions.set),
       hasGlobalToggle: !!caps?.global_toggle,
-      canAddEntries: canWrite,
-      canRemoveEntries: hasId && (!!actions.remove || !!actions.set),
-      canEditEntries: hasId && (!!actions.edit || !!actions.set),
-      maxEntries: 10,
-      weeklySchedule: caps?.weekly === false ? false : { allowNever: false },
-      hasTodaySkip: !!caps?.today_skip,
+      canAddEntries: canWrite && (!!actions.add || !!actions.set),
+      canRemoveEntries: canWrite && (!!actions.remove || !!actions.set),
+      canEditEntries: canWrite && (!!actions.edit || !!actions.set),
+      maxEntries: coerceInt(caps?.max_entries, DEFAULT_MAX_ENTRIES),
+      weeklySchedule: weeklyPolicy(caps?.weekly),
+      hasTodaySkip: !!caps?.today_skip && this.resolved.scheduleKnown,
       hasEntryLabel: labelConstraints(caps?.labels),
-      callSound: false,
+      callSound: caps?.call_sound ? { mode: "on_off" } : false,
     };
   }
 
@@ -332,12 +390,14 @@ export default class OpenPetBowlDevice<
     const id = this.resolved.scheduleEntity;
     if (!id) return false;
     const st = this.hass.states[id];
-    return !!st && st.state !== "unavailable";
+    if (!st || st.state === "unavailable") return false;
+    return st.attributes.schedule !== null;
   }
 
   getSchedule(): ScheduleEntry[] {
     this.nativeStatusByKey.clear();
     this.todayByKey.clear();
+    this.enabledByKey.clear();
     const raw = this.attrs.schedule;
     if (!Array.isArray(raw)) return [];
     return (raw as OpenPetBowlRow[]).map((row) => {
@@ -348,6 +408,9 @@ export default class OpenPetBowlDevice<
       if (typeof row.today === "boolean") {
         this.todayByKey.set(key, row.today);
       }
+      if (typeof row.enabled === "boolean") {
+        this.enabledByKey.set(key, row.enabled);
+      }
       return rowToSchedule(row);
     });
   }
@@ -357,10 +420,16 @@ export default class OpenPetBowlDevice<
    * defers to the provider's `today`. A device may still run a row only on
    * some days (a PetKit D1/Mini keeps one plan-level weekday mask that has no
    * per-entry equivalent) and must not be offered a skip on the other days.
+   *
+   * With a weekly schedule, only a row without any weekdays defers to `today`:
+   * it does not repeat, but may still run once today.
    */
   entryAppliesToday(entry: ScheduleEntry): boolean {
     if (!this.capabilities.weeklySchedule) {
       return this.todayByKey.get(entry.key) ?? true;
+    }
+    if (entry.weekdays?.length === 0) {
+      return this.todayByKey.get(entry.key) ?? false;
     }
     return super.entryAppliesToday(entry);
   }
@@ -377,6 +446,23 @@ export default class OpenPetBowlDevice<
 
   getDisplayStatus(entry: ScheduleEntry): EntryStatus {
     return entry.status;
+  }
+
+  /**
+   * The card has no label or icon for an arbitrary provider's native statuses,
+   * but passing the key on lets `display:` and stylesheets target them.
+   */
+  getNativeStatusDisplay(
+    entry: ScheduleEntry
+  ): NativeStatusDisplay | undefined {
+    const key = this.nativeStatusByKey.get(entry.key);
+    return key ? { key } : undefined;
+  }
+
+  isEntryEnabled(entry: ScheduleEntry): boolean {
+    return (
+      this.enabledByKey.get(entry.key) ?? entry.status !== EntryStatus.DISABLED
+    );
   }
 
   canSkipEntryForToday(entry: ScheduleEntry): boolean {
@@ -405,7 +491,14 @@ export default class OpenPetBowlDevice<
   protected servicePayload(
     extra: Record<string, unknown>
   ): Record<string, unknown> {
-    return { device_id: this.resolved.cloudDeviceId, ...extra };
+    return { device_id: this.resolved.providerDeviceId, ...extra };
+  }
+
+  /** Only sent to providers that asked for it; others may reject the field. */
+  protected callSoundPayload(
+    callSound: boolean | undefined
+  ): Pick<OpenPetBowlWriteRow, "call_sound"> {
+    return this.bowlCapabilities?.call_sound ? { call_sound: !!callSound } : {};
   }
 
   async addEntry(entry: EditScheduleEntry): Promise<void> {
@@ -416,10 +509,15 @@ export default class OpenPetBowlDevice<
       values: [...entry.values],
       weekdays: entry.weekdays,
       label: entry.label,
+      ...this.callSoundPayload(entry.callSound),
     });
     if (await this.callAction(actions.add, payload)) return;
-    const next = [...this.getSchedule(), this.toScheduleFromEdit(entry)];
-    await this.writeFullSchedule(next);
+    const rows = this.getSchedule().map((e) => this.toWriteRow(e));
+    const { key: _key, ...newRow } = this.toWriteRow(
+      this.toScheduleFromEdit(entry)
+    );
+    if (newRow.enabled !== undefined) newRow.enabled = true;
+    await this.writeFullSchedule([...rows, newRow]);
   }
 
   async editEntry(entry: EditScheduleEntry): Promise<void> {
@@ -432,12 +530,15 @@ export default class OpenPetBowlDevice<
       values: [...entry.values],
       weekdays: entry.weekdays,
       label: entry.label,
+      ...this.callSoundPayload(entry.callSound),
     });
     if (await this.callAction(actions.edit, payload)) return;
     const next = this.getSchedule().map((row) =>
-      row.key === entry.key ? this.toScheduleFromEdit(entry) : row
+      row.key === entry.key
+        ? { ...this.toScheduleFromEdit(entry), status: row.status }
+        : row
     );
-    await this.writeFullSchedule(next);
+    await this.writeFullSchedule(next.map((e) => this.toWriteRow(e)));
   }
 
   async removeEntry(entry: ScheduleEntry): Promise<void> {
@@ -451,12 +552,27 @@ export default class OpenPetBowlDevice<
       return;
     }
     await this.writeFullSchedule(
-      this.getSchedule().filter((s) => s.key !== entry.key)
+      this.getSchedule()
+        .filter((s) => s.key !== entry.key)
+        .map((e) => this.toWriteRow(e))
     );
   }
 
-  async toggleEntry(_entry: ScheduleEntry): Promise<void> {
-    return Promise.resolve();
+  async toggleEntry(entry: ScheduleEntry): Promise<void> {
+    if (!this.capabilities.hasEntryToggle) return;
+    const actions = this.bowlCapabilities?.actions ?? {};
+    const enable = !this.isEntryEnabled(entry);
+    // Use the pair or neither, so both directions go the same way.
+    if (actions.enable && actions.disable) {
+      await this.callAction(
+        enable ? actions.enable : actions.disable,
+        this.servicePayload({ key: entry.key })
+      );
+      return;
+    }
+    const entries = this.getSchedule();
+    this.enabledByKey.set(entry.key, enable);
+    await this.writeFullSchedule(entries.map((e) => this.toWriteRow(e)));
   }
 
   async setGlobalToggle(enabled: boolean): Promise<void> {
@@ -476,16 +592,29 @@ export default class OpenPetBowlDevice<
     await this.callAction(qualified, this.servicePayload({ key: entry.key }));
   }
 
-  protected async writeFullSchedule(entries: ScheduleEntry[]): Promise<void> {
-    const actions = this.bowlCapabilities?.actions ?? {};
-    const schedule = entries.map((e) => ({
+  protected toWriteRow(e: ScheduleEntry): OpenPetBowlWriteRow {
+    return {
       key: e.key,
       hour: e.hour,
       minute: e.minute,
       values: [...e.values],
       weekdays: e.weekdays,
       label: e.label,
-    }));
+      ...(this.bowlCapabilities?.entry_toggle && {
+        enabled: this.isEntryEnabled(e),
+      }),
+      ...this.callSoundPayload(e.callSound),
+    };
+  }
+
+  /** Replaces every row on the feeder, so it needs the current ones. */
+  protected async writeFullSchedule(
+    schedule: OpenPetBowlWriteRow[]
+  ): Promise<void> {
+    if (!this.resolved.scheduleKnown) {
+      throw new Error("The feeder's current schedule is not known yet");
+    }
+    const actions = this.bowlCapabilities?.actions ?? {};
     await this.callAction(actions.set, this.servicePayload({ schedule }));
   }
 
@@ -498,6 +627,7 @@ export default class OpenPetBowlDevice<
       label: e.label?.trim() ? e.label : "",
       status: EntryStatus.PENDING,
       weekdays: e.weekdays,
+      callSound: e.callSound,
     };
   }
 
@@ -514,6 +644,8 @@ export default class OpenPetBowlDevice<
       values,
       label: "",
       weekdays: undefined,
+      // Quiet default: user opts in to calling sound in the editor.
+      callSound: this.bowlCapabilities?.call_sound ? false : undefined,
     };
   }
 }

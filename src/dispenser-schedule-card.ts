@@ -585,6 +585,7 @@ class DispenserScheduleCard extends LitElement {
     const nameTitle = this.scheduleEntryNameTitle(entry);
     const style = this.getRowStyle(color);
     const caps = this._device.capabilities;
+    const entryEnabled = this._device.isEntryEnabled(entry);
     const showSkipToday =
       caps.hasTodaySkip && this._device.canSkipEntryForToday(entry);
     const showUnskipToday =
@@ -661,19 +662,18 @@ class DispenserScheduleCard extends LitElement {
               : nothing}
             ${caps.hasEntryToggle
               ? html`<ha-dropdown-item value="toggle" class="toggle-entry">
-                  ${displayStatus === EntryStatus.DISABLED
-                    ? localize("ui.enable")
-                    : localize("ui.disable")}
+                  ${entryEnabled
+                    ? localize("ui.disable")
+                    : localize("ui.enable")}
                   <ha-icon
                     slot="icon"
-                    icon="${displayStatus === EntryStatus.DISABLED
-                      ? "mdi:toggle-switch"
-                      : "mdi:toggle-switch-off"}"
+                    icon="${entryEnabled
+                      ? "mdi:toggle-switch-off"
+                      : "mdi:toggle-switch"}"
                     style=${styleMap({
-                      color:
-                        displayStatus === EntryStatus.DISABLED
-                          ? "var(--primary-color)"
-                          : "var(--state-inactive-color)",
+                      color: entryEnabled
+                        ? "var(--state-inactive-color)"
+                        : "var(--primary-color)",
                     })}
                   ></ha-icon>
                 </ha-dropdown-item>`

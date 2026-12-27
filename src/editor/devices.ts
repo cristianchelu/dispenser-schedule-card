@@ -1,4 +1,5 @@
 import type { DeviceConfig, DeviceType } from "../devices";
+import { isOpenPetBowlAttrs } from "../devices/OpenPetBowlDevice";
 import {
   PETKIT_NATIVE_STATUSES,
   getPetkitNativeStatusDisplay,
@@ -26,6 +27,8 @@ export interface DeviceEditorDescriptor {
   docs: string;
   /** HA integration domain, used to narrow pickers and auto-detect devices. */
   integration?: string;
+  /** Recognizes the schedule entity when no single integration provides it. */
+  detect?: (attributes: Record<string, unknown> | undefined) => boolean;
   /** Device-native status keys that can be targeted from `display:`. */
   nativeStatuses?: string[];
   /** The device's own look for a native status, shown as the default. */
@@ -33,6 +36,16 @@ export interface DeviceEditorDescriptor {
   /** Keys merged into a freshly selected device block. */
   defaults?: Partial<DeviceConfig>;
   schema(device: DeviceConfigDraft, hass?: HomeAssistant): HaFormSchema[];
+}
+
+/** Integrations with an entity that follows the OpenPetBowl protocol. */
+function openPetBowlIntegrations(hass: HomeAssistant | undefined): string[] {
+  const platforms = Object.values(hass?.entities ?? {})
+    .filter(
+      (e) => e && isOpenPetBowlAttrs(hass?.states[e.entity_id]?.attributes)
+    )
+    .map((e) => e?.platform);
+  return [...new Set(platforms.filter((p) => p !== undefined))];
 }
 
 /** Entities that belong to `deviceId`, for scoping override pickers. */
@@ -152,6 +165,45 @@ export const DEVICE_EDITORS: Record<DeviceType, DeviceEditorDescriptor> = {
       ];
     },
   },
+  "openpetbowl": {
+    label: "OpenPetBowl",
+    kind: "device",
+    docs: `${DOCS_BASE}/openpetbowl.md`,
+    detect: isOpenPetBowlAttrs,
+    schema: (device, hass) => {
+      const integrations = openPetBowlIntegrations(hass);
+      return [
+        {
+          name: "device_id",
+          required: true,
+          selector: {
+            device: integrations.length
+              ? { filter: integrations.map((integration) => ({ integration })) }
+              : {},
+          },
+        },
+        {
+          type: "expandable",
+          name: "overrides",
+          flatten: true,
+          icon: "mdi:tune-variant",
+          schema: [
+            {
+              name: "entity",
+              selector: {
+                entity: {
+                  include_entities: entitiesOfDevice(
+                    hass,
+                    device.device_id as string | undefined
+                  ),
+                },
+              },
+            },
+          ],
+        },
+      ];
+    },
+  },
   "xiaomi-smart-feeder": {
     label: "Xiaomi Smart Pet Feeder (ESPHome)",
     kind: "entity",
@@ -260,18 +312,19 @@ export function switchDeviceType(
 
 /**
  * Best-effort guess for the card picker: the first device of a known
- * integration that exposes a schedule.
+ * integration that exposes a schedule, else one that follows OpenPetBowl.
  */
 export function detectDevice(hass: HomeAssistant | undefined): DeviceConfig {
   for (const type of DEVICE_TYPES) {
-    const { kind, integration } = DEVICE_EDITORS[type];
-    if (kind !== "device" || !integration) continue;
-    const match = Object.values(hass?.entities ?? {}).find(
-      (e) =>
-        e?.platform === integration &&
-        e.device_id &&
-        Array.isArray(hass?.states[e.entity_id]?.attributes.schedule)
-    );
+    const { kind, integration, detect } = DEVICE_EDITORS[type];
+    if (kind !== "device") continue;
+    const match = Object.values(hass?.entities ?? {}).find((e) => {
+      if (!e?.device_id) return false;
+      const attributes = hass?.states[e.entity_id]?.attributes;
+      return detect
+        ? detect(attributes)
+        : e.platform === integration && Array.isArray(attributes?.schedule);
+    });
     if (match) return { type, device_id: match.device_id! } as DeviceConfig;
   }
   return switchDeviceType(undefined, DEVICE_TYPES[0]);
