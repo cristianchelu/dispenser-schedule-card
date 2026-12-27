@@ -827,6 +827,8 @@ class DispenserScheduleCard extends LitElement {
     if (valuesInvalid) return true;
 
     if (caps.hasEntryLabel !== false) {
+      // The input reports itself as valid until it has rendered.
+      if (caps.hasEntryLabel.required && !entry.label) return true;
       const labelEl = this._entryLabelInputEl;
       if (!labelEl) return true;
       if (!labelEl.checkValidity()) return true;
