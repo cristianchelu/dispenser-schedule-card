@@ -11,8 +11,9 @@ custom integration in Home Assistant.
 
 Full control needs homeassistant_petkit
 [1.29.0](https://github.com/Jezza34000/homeassistant_petkit/releases/tag/1.29.0)
-or newer. See HACS Docs on
-[downloading a specific version of a repository](https://www.hacs.xyz/docs/use/repositories/dashboard/#downloading-a-specific-version-of-a-repository).
+or newer. Update it from the
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/), or from
+HACS before Home Assistant 2026.11.
 
 Older versions are display only: use [`device.type: custom`](custom.md) with
 the integration's comma-separated `raw_distribution_data` string and a

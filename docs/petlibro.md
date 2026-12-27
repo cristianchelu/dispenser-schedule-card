@@ -7,7 +7,9 @@ are supported via the [jjjonesjr33/petlibro](https://github.com/jjjonesjr33/petl
 custom integration.
 
 Minimum integration version: [v1.2.31.5-pre-release](https://github.com/jjjonesjr33/petlibro/releases/tag/v1.2.31.5-pre-release).
-See HACS Docs on [downloading a specific version of a repository](https://www.hacs.xyz/docs/use/repositories/dashboard/#downloading-a-specific-version-of-a-repository).
+Any stable release from v1.2.32 on includes it. Update it from the
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/), or from
+HACS before Home Assistant 2026.11.
 
 ## Minimal YAML
 

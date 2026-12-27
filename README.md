@@ -3,7 +3,7 @@
 > A simple card to view and control dispenser schedules in
 > [Home Assistant](https://www.home-assistant.io/).
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/integration)
+[![Home Assistant Marketplace: custom repository](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=for-the-badge)](https://www.home-assistant.io/integrations/marketplace/)
 
 ![Screenshot of dispenser schedule card](docs/screenshot.svg)
 
@@ -24,23 +24,33 @@
 
 Minimum Home Assistant version: **2026.4.0**.
 
-### Using HACS
+### Using the Marketplace
 
-[![Open your Home Assistant instance and open the repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg?style=flat-square)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cristianchelu&repository=dispenser-schedule-card&category=plugin)
+[![Open your Home Assistant instance and open this card in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=cristianchelu&repository=dispenser-schedule-card&category=plugin)
 
 Or follow these steps:
 
-1. Open HACS (Home Assistant Community Store)
-2. Click on the three dots in the top right corner
-3. Click on `Custom repositories`
-4. In the Repository field, enter https://github.com/cristianchelu/dispenser-schedule-card/
-5. In the Category field, select `Dashboard`
-6. Click on `Add`
-7. Search for `Dispenser Schedule Card` in the list
-8. Install the card
+1. Go to **Settings → Marketplace**
+2. Select **Add from link** in the top right corner
+3. In the **GitHub link** field, enter
+   `https://github.com/cristianchelu/dispenser-schedule-card`
+4. Select **Add**, and connect your GitHub account if asked
+5. Open `Dispenser Schedule Card` in the list and select **Install**
+6. Reload your browser
 
-More information and screenshots in the official guide:
-https://hacs.xyz/docs/faq/custom_repositories/
+More information in the official guide:
+https://www.home-assistant.io/integrations/marketplace/#custom-repositories
+
+#### Before Home Assistant 2026.11
+
+The Marketplace replaced HACS (Home Assistant Community Store) in Home
+Assistant 2026.11. If you installed the card with HACS, it moves to the
+Marketplace by itself when you update Home Assistant.
+
+On older versions, the button above opens the card in HACS. You can also add it
+there as a
+[custom repository](https://hacs.xyz/docs/faq/custom_repositories/) of type
+`Dashboard`.
 
 ### Manually
 
