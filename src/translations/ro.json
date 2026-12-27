@@ -43,9 +43,12 @@
   "status_petkit": {
     "cancelled": "Omis",
     "skipped_surpluscontrol": "Omis SurplusControl",
+    "surplus_skipped": "Omis (bolul e încă plin)",
     "dispensed_schedule": "Dozat (schedule)",
     "dispensed_remote": "Dozat (remote app)",
-    "dispensed_local": "Dozat (local button)"
+    "dispensed_local": "Dozat (local button)",
+    "error": "Eroare la dozare",
+    "past_unknown": "Necunoscut (ora a trecut)"
   },
   "errors": {
     "unresolved_field": "Could not auto-resolve {field}. Specify it manually."

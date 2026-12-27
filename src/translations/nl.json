@@ -39,6 +39,16 @@
     "to_be_skipped": "Over te slaan",
     "state_5": "Onbekende status 5"
   },
+  "status_petkit": {
+    "cancelled": "Overgeslagen",
+    "skipped_surpluscontrol": "Overgeslagen SurplusControl",
+    "surplus_skipped": "Overgeslagen (voerbak nog vol)",
+    "dispensed_schedule": "Uitgegeven (schema)",
+    "dispensed_remote": "Uitgegeven (app)",
+    "dispensed_local": "Uitgegeven (knop op apparaat)",
+    "error": "Uitgiftefout",
+    "past_unknown": "Onbekend (tijd verstreken)"
+  },
   "errors": {
     "unresolved_field": "Kon {field} niet automatisch oplossen. Geef het handmatig op."
   },

@@ -42,9 +42,12 @@
   "status_petkit": {
     "cancelled": "Übersprungen",
     "skipped_surpluscontrol": "Übersprungen SurplusControl",
+    "surplus_skipped": "Übersprungen (Napf noch voll)",
     "dispensed_schedule": "Ausgegeben (schedule)",
     "dispensed_remote": "Ausgegeben (remote app)",
-    "dispensed_local": "Ausgegeben (local button)"
+    "dispensed_local": "Ausgegeben (local button)",
+    "error": "Ausgabefehler",
+    "past_unknown": "Unbekannt (überfällig)"
   },
   "errors": {
     "unresolved_field": "Could not auto-resolve {field}. Specify it manually."

@@ -42,9 +42,12 @@
   "status_petkit": {
     "cancelled": "Atlandı",
     "skipped_surpluscontrol": "Atlandı SurplusControl",
+    "surplus_skipped": "Atlandı (mama kabı hâlâ dolu)",
     "dispensed_schedule": "Verildi (schedule)",
     "dispensed_remote": "Verildi (remote app)",
-    "dispensed_local": "Verildi (local button)"
+    "dispensed_local": "Verildi (local button)",
+    "error": "Mama verme hatası",
+    "past_unknown": "Bilinmeyen (zamanı geçti)"
   },
   "errors": {
     "unresolved_field": "Could not auto-resolve {field}. Specify it manually."

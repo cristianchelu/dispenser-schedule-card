@@ -43,9 +43,12 @@
   "status_petkit": {
     "cancelled": "Non effectuée",
     "skipped_surpluscontrol": "Non effectuée SurplusControl",
+    "surplus_skipped": "Non effectuée (gamelle encore pleine)",
     "dispensed_schedule": "Distribuée (schedule)",
     "dispensed_remote": "Distribuée (remote app)",
-    "dispensed_local": "Distribuée (local button)"
+    "dispensed_local": "Distribuée (local button)",
+    "error": "Erreur de distribution",
+    "past_unknown": "Inconnue (heure passée)"
   },
   "errors": {
     "unresolved_field": "Could not auto-resolve {field}. Specify it manually."
