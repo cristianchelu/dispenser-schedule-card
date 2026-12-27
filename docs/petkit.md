@@ -35,7 +35,7 @@ It is _not_ the PetKit device ID or serial number shown in the PetKit app or
 on the device page. See
 [Finding your device ID](../README.md#finding-your-device-id).
 
-The card finds the schedule sensor automatically — see
+The card finds the schedule entity automatically — see
 [Discovery](#discovery) if that fails.
 
 ## Configuration
@@ -43,25 +43,26 @@ The card finds the schedule sensor automatically — see
 | Name        | Required     | Description                                                                                                                                                                             |
 | ----------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`      | **Required** | Must be `petkit`.                                                                                                                                                                       |
-| `device_id` | **Required** | Home Assistant device ID, not the PetKit one — see [Finding your device ID](../README.md#finding-your-device-id). Without it, the card cannot find the schedule sensor or save changes. |
-| `entity`    | _Optional_   | Override the auto-discovered `raw_distribution_data` sensor if discovery fails.                                                                                                         |
+| `device_id` | **Required** | Home Assistant device ID, not the PetKit one — see [Finding your device ID](../README.md#finding-your-device-id). Without it, the card cannot find the schedule entity or save changes. |
+| `entity`    | _Optional_   | Override the auto-discovered **Feeding schedule** switch if discovery fails — see [Discovery](#discovery).                                                                              |
 
 ## Capabilities
 
-| Capability                  | Supported | Notes                                                                                                     |
-| --------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
-| Read schedule               | Yes       | Up to 10 plan slots.                                                                                      |
-| Add / edit / remove entries | Yes       | Replaces the full 7-day schedule in one step. **Requires** `device_id`.                                   |
-| Toggle individual entry     | No        | The PetKit cloud API does not offer a per-entry on/off control like some other brands.                    |
-| Global enable / disable     | No        | Not available in Home Assistant for this flow; use the PetKit app.                                        |
-| Skip / un-skip for today    | No        | Not available from the card; use the app for one-off changes to today’s run.                              |
-| Weekly schedule             | Yes       | Choose which weekdays each entry runs; at least one day per entry. “Never repeat” is not used for PetKit. |
-| Per-entry label             | Yes       | Optional. If you leave it blank, the card sends a default `Feed HH:MM` name (the API requires a name).    |
+| Capability                  | Supported               | Notes                                                                         |
+| --------------------------- | ----------------------- | ----------------------------------------------------------------------------- |
+| Read schedule               | Yes                     |                                                                               |
+| Add / edit / remove entries | Yes                     | Requires `device_id`. The card stops offering to add at 10 entries.           |
+| Toggle individual entry     | No                      | Not offered by the integration.                                               |
+| Global enable / disable     | Yes                     | Pauses the whole feeding plan. Entries show as `disabled` while it is paused. |
+| Skip / un-skip for today    | Yes                     | Only for today's entries, and only before they run.                           |
+| Weekly schedule             | Yes, except D1 and Mini | At least one day per entry. See [Weekly schedule](#weekly-schedule).          |
+| Per-entry label             | Yes                     | **Required** by PetKit, so an entry can't be saved without one.               |
 
-**Dual hoppers (D4S, D4SH):** the card shows two amount fields (blue / orange)
-when the integration reports `amount1` / `amount2` on the schedule, or when
-the device is registered as D4S/D4SH in Home Assistant and the schedule is
-still empty (first-time setup).
+PetKit also refuses entries with no food at all, and entries less than five
+minutes apart on the same day.
+
+**Dual hoppers (D4S, D4SH):** the card shows two amount fields (blue / orange).
+Either one can be 0, but not both.
 
 Amounts follow the device. Fresh Element 3 (D3) has a scale and feeds in
 **grams**; every other model feeds in **portions**, with the range the device
@@ -76,11 +77,22 @@ kibble. If you want an approximate gram figure, set the card’s
 [`alternate_unit`](../README.md#alternate_unit-options) with
 `approximate: true`; it replaces the device-supplied cup fraction.
 
+## Weekly schedule
+
+Most models let each entry run on its own weekdays.
+
+Fresh Element (D1) and Fresh Element Mini have a single weekday setting for the
+whole plan, so the card shows no weekday picker for them and lists every entry
+every day. Change the days with the integration's
+`petkit.set_feeding_plan_weekdays` action or in the PetKit app. Editing entries
+in the card keeps the days as they are.
+
 ## Discovery
 
-With `device_id` set, the card looks for an entity on that device that has a
-`feed_daily_list` attribute (the `raw_distribution_data` sensor from the PetKit
-integration).
+With `device_id` set, the card looks for the entity on that device that
+publishes the schedule: the integration's **Feeding schedule** switch. It is
+recognized by its attributes, which follow the
+[OpenPetBowl protocol](openpetbowl.md).
 
 If you wish to override this, set `entity` by hand, for example:
 
@@ -88,23 +100,24 @@ If you wish to override this, set `entity` by hand, for example:
 device:
   type: petkit
   device_id: ...
-  entity: sensor.your_feeder_raw_distribution_data
+  entity: switch.your_feeder_feeding_schedule
 ```
 
 ## Native status keys
 
-The integration reports live feed results in a short state on
-`raw_distribution_data`. The card maps these to
-[canonical statuses](../README.md#display-customization) and to the native keys
-below for finer-grained `display` overrides.
+The integration reports how each of today's meals went. On top of the
+[canonical statuses](../README.md#display-customization), it uses the native
+keys below for finer-grained `display` overrides.
 
-| Native key               | Meaning                                        | Default canonical mapping |
-| ------------------------ | ---------------------------------------------- | ------------------------- |
-| `dispensed_schedule`     | Fed on schedule                                | `dispensed`               |
-| `dispensed_remote`       | Fed from the app                               | `dispensed`               |
-| `dispensed_local`        | Fed from the feeder                            | `dispensed`               |
-| `cancelled`              | Will be skipped for today.                     | `skipped`                 |
-| `skipped_surpluscontrol` | Skipped because bowl was full (SurplusControl) | `skipped`                 |
+| Native key           | Meaning                                            | Canonical status |
+| -------------------- | -------------------------------------------------- | ---------------- |
+| `dispensed_schedule` | Fed on schedule                                    | `dispensed`      |
+| `dispensed_remote`   | Fed from the app                                   | `dispensed`      |
+| `dispensed_local`    | Fed from the feeder                                | `dispensed`      |
+| `cancelled`          | Skipped for today                                  | `skipped`        |
+| `surplus_skipped`    | Skipped because the bowl was full (SurplusControl) | `skipped`        |
+| `error`              | Feeding failed                                     | `failed`         |
+| `past_unknown`       | The time has passed, but there is no result        | `unknown`        |
 
 Override any of these through the card's `display` map:
 
