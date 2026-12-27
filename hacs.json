@@ -1,5 +1,6 @@
 {
   "name": "Dispenser Schedule Card",
   "render_readme": true,
-  "filename": "dispenser-schedule-card.min.js"
+  "filename": "dispenser-schedule-card.min.js",
+  "homeassistant": "2026.4.0"
 }
