@@ -89,13 +89,14 @@ Alternatively, paste `{{ device_id('sensor.your_feeder_entity') }}` into
 
 ## Supported devices
 
-| Device                      | `device.type`           | Companion integration                                                                       | Capabilities / Docs                              |
-| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Xiaomi Smart Pet Feeder[^1] | `xiaomi-smart-feeder`   | [esphome-miot](https://github.com/dhewg/esphome-miot/blob/main/config/mmgg.feeder.fi1.yaml) | [Full control 📖](docs/xiaomi-smart-feeder.md)   |
-| Xiaomi Smart Pet Feeder 2   | `xiaomi-smart-feeder-2` | [Xiaomi Home (official)](https://github.com/XiaoMi/ha_xiaomi_home)                          | [Full control 📖](docs/xiaomi-smart-feeder-2.md) |
-| PetLibro dry feeders        | `petlibro`              | [jjjonesjr33/petlibro](https://github.com/jjjonesjr33/petlibro)                             | [Full control 📖](docs/petlibro.md)              |
-| PetKit dry feeders          | `petkit`                | [Jezza34000/homeassistant_petkit](https://github.com/Jezza34000/homeassistant_petkit)       | [Full control[^2] 📖](docs/petkit.md)            |
-| DIY / Others                | `custom`                | Any ([Example ESPHome config](docs/dispenser-blueprint.yaml))                               | [Custom :) 📖](docs/custom.md)                   |
+| Device                      | `device.type`           | Companion integration                                                                       | Capabilities / Docs                                                   |
+| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Xiaomi Smart Pet Feeder[^1] | `xiaomi-smart-feeder`   | [esphome-miot](https://github.com/dhewg/esphome-miot/blob/main/config/mmgg.feeder.fi1.yaml) | [Full control 📖](docs/xiaomi-smart-feeder.md)                        |
+| Xiaomi Smart Pet Feeder 2   | `xiaomi-smart-feeder-2` | [Xiaomi Home (official)](https://github.com/XiaoMi/ha_xiaomi_home)                          | [Full control 📖](docs/xiaomi-smart-feeder-2.md)                      |
+| PetLibro dry feeders        | `petlibro`              | [jjjonesjr33/petlibro](https://github.com/jjjonesjr33/petlibro)                             | [Full control 📖](docs/petlibro.md)                                   |
+| PetKit dry feeders          | `petkit`                | [Jezza34000/homeassistant_petkit](https://github.com/Jezza34000/homeassistant_petkit)       | [Full control[^2] 📖](docs/petkit.md)                                 |
+| Any OpenPetBowl feeder      | `openpetbowl`           | Any that follows the [protocol](docs/openpetbowl.md)                                        | [Up to the integration 📖](docs/openpetbowl.md#use-it-with-this-card) |
+| DIY / Others                | `custom`                | Any ([Example ESPHome config](docs/dispenser-blueprint.yaml))                               | [Custom :) 📖](docs/custom.md)                                        |
 
 [^1]: `mmgg.feeder.fi1`, only when modified with ESPHome firmware.
 
@@ -236,5 +237,10 @@ Translations are currently available for the following languages:
 Support for additional devices can be added when enough is known about the
 schedule structure. Please open an issue with as much detail as possible
 about the entity state, attributes, and services your integration provides.
+
+If you maintain an integration, consider publishing the schedule using the
+[OpenPetBowl protocol](docs/openpetbowl.md). It describes the schedule and the
+feeder's features in a brand-independent way, so it works with
+`device.type: openpetbowl` without any code specific to your device.
 
 Contributions are welcome!
