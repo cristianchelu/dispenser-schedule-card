@@ -938,6 +938,10 @@ class DispenserScheduleCard extends LitElement {
               <label class="edit-field-label">${entryLabelFieldLabel}</label>
               <ha-input
                 .value=${entry.label ?? ""}
+                .required=${labelConstraints.required ?? false}
+                .minlength=${labelConstraints.minLength}
+                .maxlength=${labelConstraints.maxLength}
+                .pattern=${labelConstraints.pattern}
                 @input=${this.handleEntryLabelInput}
                 ${ref(this._onEntryLabelInputRef)}
               ></ha-input>
