@@ -301,8 +301,9 @@ Without `enabled`, the card takes a row to be off when its `status` is
 ### Skipping a meal
 
 With `today_skip: true`, the card offers to skip rows that are `pending` and run
-today, and to restore any row that is `skipped`. That includes meals the feeder
-skipped on its own, so reject a restore that makes no sense.
+today, and to restore rows that are `skipped`. Both are only offered until the
+meal's time has passed in Home Assistant's time zone. Reject the call if it's too
+late for the feeder.
 
 ### Validation and errors
 

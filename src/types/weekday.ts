@@ -82,6 +82,29 @@ export function getTodayWeekday(timeZone?: string): Weekday {
   }
 }
 
+/**
+ * Minutes since midnight in `timeZone` (IANA).
+ * Falls back to local time when `timeZone` is missing/invalid.
+ */
+export function getMinutesOfDay(timeZone?: string): number {
+  const now = new Date();
+  const local = now.getHours() * 60 + now.getMinutes();
+  if (!timeZone) return local;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    }).formatToParts(now);
+    const h = parseInt(parts.find((p) => p.type === "hour")?.value ?? "", 10);
+    const m = parseInt(parts.find((p) => p.type === "minute")?.value ?? "", 10);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : local;
+  } catch {
+    return local;
+  }
+}
+
 export function sortWeekdays(days: readonly Weekday[]): Weekday[] {
   return [...days].sort((a, b) => a - b);
 }
