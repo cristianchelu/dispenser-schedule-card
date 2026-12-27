@@ -2,6 +2,8 @@
   "ui": {
     "name": "Rozvrh",
     "portions_one": "porce",
+    "portions_few": "porce",
+    "portions_many": "porce",
     "portions_other": "porcí",
     "empty": "Žádný rozvrh",
     "edit": "Upravit",
