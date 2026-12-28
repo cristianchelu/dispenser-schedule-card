@@ -306,8 +306,64 @@ ha-time-input {
   left: calc(20px - (var(--timeline-width) / 2));
   width: var(--timeline-width);
   height: calc(var(--timeline-inset) * 2 + var(--gap-size));
-  background-color: var(--state-icon-color);
+  /* Dashes, with the gaps between them filled in. */
+  background: repeating-linear-gradient(
+      to bottom,
+      var(--state-icon-color) 0 3.5px,
+      transparent 0 6px
+    )
+    var(--state-icon-color);
   opacity: 0.2;
+}
+
+/* Show where the list goes on: rows dim as they scroll out of view, and the
+   line leading to them breaks up into dashes. */
+@supports (animation-timeline: view()) {
+  .scroller > .timeline {
+    view-timeline: --row;
+    /* 1px short, because the scroll position is rounded. */
+    view-timeline-inset: var(--timeline-inset) calc(var(--card-padding) - 1px);
+  }
+
+  .scroller > .timeline > .dispenser-entity-row__row {
+    animation:
+      hide-row linear reverse backwards,
+      hide-row linear forwards;
+    animation-timeline: --row;
+    animation-range: entry, exit;
+  }
+
+  /* The first range is this row leaving at the bottom, the second the row
+     above it, which is just as tall, leaving at the top. */
+  .scroller > .timeline::before {
+    --line-break: 16px;
+    --row-above: calc(-100% - var(--gap-size));
+    animation:
+      break-line linear reverse backwards,
+      break-line linear forwards;
+    animation-timeline: --row;
+    animation-range:
+      entry calc(100% - var(--line-break)) entry 100%,
+      exit var(--row-above) exit calc(var(--row-above) + var(--line-break));
+  }
+
+  /* Nothing but the header is above the first row. */
+  .scroller > .timeline:first-child::before {
+    animation-name: break-line, none;
+  }
+}
+
+@keyframes hide-row {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes break-line {
+  to {
+    background-color: transparent;
+    opacity: 0.8;
+  }
 }
 
 .dispenser-entity-row.header-row::before {
