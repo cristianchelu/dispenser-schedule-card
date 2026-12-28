@@ -111,6 +111,7 @@ class DispenserScheduleCard extends LitElement {
 
   /** Holds the feed rows, or the form's fields. */
   private _scroller: HTMLElement | null = null;
+  private _scrollerHeight = 0;
   /** The row last scrolled to; see `_currentRowIndex`. */
   private _currentRowKey: string | undefined;
 
@@ -247,12 +248,17 @@ class DispenserScheduleCard extends LitElement {
   }
 
   private _resizeObserver = new ResizeObserver(() => {
+    // A change of width alone, e.g. rotating a phone, hides no other rows.
+    const height = this._scroller?.clientHeight ?? 0;
+    if (height === this._scrollerHeight) return;
+    this._scrollerHeight = height;
     if (!this._editSchedule && !this._isEditing) this._scrollToCurrentRow(true);
   });
 
   private _onScrollerRef = (el: Element | undefined) => {
     this._resizeObserver.disconnect();
     this._scroller = (el as HTMLElement | undefined) ?? null;
+    this._scrollerHeight = 0;
     if (this._scroller) this._resizeObserver.observe(this._scroller);
   };
 
