@@ -81,6 +81,7 @@
       "step_amount": "Increment de quantitat",
       "status_pattern": "Patró d'estat (regex)",
       "status_map": "Mapa d'estats (codi -> estat)",
+      "show_header": "Mostra la capçalera",
       "editable": "Edició",
       "unit": "Unitat",
       "conversion_factor": "Factor de conversió",
@@ -103,6 +104,7 @@
     },
     "help": {
       "documentation": "Documentació",
+      "show_header": "La capçalera conté l'interruptor principal i els botons per editar i afegir entrades.",
       "unit_placeholder": "Per defecte del dispositiu",
       "plural_forms": "Algunes llengües canvien la paraula segons la quantitat. Aquestes són les formes que fa servir el {language}; les buides fan servir la unitat de dalt.",
       "plural_forms_docs": "Com funciona el plural",

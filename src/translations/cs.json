@@ -82,6 +82,7 @@
       "step_amount": "Krok množství",
       "status_pattern": "Vzor stavu (regex)",
       "status_map": "Mapa stavů (kód -> stav)",
+      "show_header": "Zobrazit záhlaví",
       "editable": "Úpravy",
       "unit": "Jednotka",
       "conversion_factor": "Převodní koeficient",
@@ -104,6 +105,7 @@
     },
     "help": {
       "documentation": "Dokumentace",
+      "show_header": "Záhlaví obsahuje hlavní vypínač a tlačítka pro úpravu a přidání položek.",
       "unit_placeholder": "Výchozí podle zařízení",
       "plural_forms": "Některé jazyky mění slovo podle počtu. Toto jsou tvary, které používá jazyk {language}; prázdné se nahradí jednotkou výše.",
       "plural_forms_docs": "Jak funguje množné číslo",

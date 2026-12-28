@@ -80,6 +80,7 @@
       "step_amount": "Amount step",
       "status_pattern": "Status pattern (regex)",
       "status_map": "Status map (code -> status)",
+      "show_header": "Show header",
       "editable": "Editing",
       "unit": "Unit",
       "conversion_factor": "Conversion factor",
@@ -102,6 +103,7 @@
     },
     "help": {
       "documentation": "Documentation",
+      "show_header": "The header holds the main switch and the buttons for editing and adding entries.",
       "unit_placeholder": "Device default",
       "plural_forms": "Some languages change the word depending on the count. These are the forms {language} uses; empty ones fall back to the unit above.",
       "plural_forms_docs": "How pluralization works",

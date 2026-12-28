@@ -35,6 +35,7 @@ ha-card {
    header and rows aren't cut off short of the card's edge. */
 .scroller {
   --overlap: calc(var(--gap-size) + var(--timeline-inset));
+  --padding-end: var(--card-padding);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -43,11 +44,19 @@ ha-card {
   min-height: 0;
   margin: calc(-1 * var(--overlap)) calc(-1 * var(--card-padding))
     calc(-1 * var(--card-padding));
-  padding: var(--overlap) var(--card-padding) var(--card-padding);
+  padding: var(--overlap) var(--card-padding) var(--padding-end);
   padding-inline-end: 0;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb-color) transparent;
+}
+
+/* Without a header, up to the card's edge and with the padding of HA's own
+   tile card, so that a slot two rows high fits two feed rows. */
+.scroller:first-child {
+  --overlap: 10px;
+  --padding-end: 10px;
+  margin-top: calc(-1 * var(--card-padding));
 }
 
 /* As wide as the header, with or without a scrollbar in the card's padding. */
@@ -321,8 +330,10 @@ ha-time-input {
 @supports (animation-timeline: view()) {
   .scroller > .timeline {
     view-timeline: --row;
-    /* 1px short, because the scroll position is rounded. */
-    view-timeline-inset: var(--timeline-inset) calc(var(--card-padding) - 1px);
+    /* Where the row above ends, and where the last row does. That one is 1px
+       short, because the scroll position is rounded. */
+    view-timeline-inset: calc(var(--overlap) - var(--gap-size))
+      calc(var(--padding-end) - 1px);
   }
 
   .scroller > .timeline > .dispenser-entity-row__row {
@@ -366,7 +377,10 @@ ha-time-input {
   }
 }
 
-.dispenser-entity-row.header-row::before {
+/* The timeline starts at the header, or else at the first row. */
+.dispenser-entity-row.header-row::before,
+:not(.header-row) + .scroller > .timeline:first-child::before,
+.scroller:first-child > .timeline:first-child::before {
   display: none;
 }
 

@@ -80,6 +80,7 @@
       "step_amount": "Mengenschritt",
       "status_pattern": "Statusmuster (Regex)",
       "status_map": "Statuszuordnung (Code -> Status)",
+      "show_header": "Kopfzeile anzeigen",
       "editable": "Bearbeitung",
       "unit": "Einheit",
       "conversion_factor": "Umrechnungsfaktor",
@@ -102,6 +103,7 @@
     },
     "help": {
       "documentation": "Dokumentation",
+      "show_header": "Die Kopfzeile enthält den Hauptschalter und die Schaltflächen zum Bearbeiten und Hinzufügen von Einträgen.",
       "unit_placeholder": "Gerätestandard",
       "plural_forms": "Manche Sprachen ändern das Wort je nach Anzahl. Dies sind die Formen, die {language} verwendet; leere Felder verwenden die Einheit oben.",
       "plural_forms_docs": "So funktioniert die Pluralbildung",

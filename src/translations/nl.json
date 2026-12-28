@@ -80,6 +80,7 @@
       "step_amount": "Stapgrootte hoeveelheid",
       "status_pattern": "Statuspatroon (regex)",
       "status_map": "Statustoewijzing (code -> status)",
+      "show_header": "Koptekst tonen",
       "editable": "Bewerken",
       "unit": "Eenheid",
       "conversion_factor": "Omrekeningsfactor",
@@ -102,6 +103,7 @@
     },
     "help": {
       "documentation": "Documentatie",
+      "show_header": "De koptekst bevat de hoofdschakelaar en de knoppen om items te bewerken en toe te voegen.",
       "unit_placeholder": "Standaard van het apparaat",
       "plural_forms": "Sommige talen veranderen het woord afhankelijk van het aantal. Dit zijn de vormen die het {language} gebruikt; lege velden gebruiken de eenheid hierboven.",
       "plural_forms_docs": "Hoe meervoudsvormen werken",

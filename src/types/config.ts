@@ -12,6 +12,8 @@ export type DisplayConfig = Record<string, DisplayConfigEntry>;
 export interface DispenserScheduleCardConfig {
   device: DeviceConfig;
   editable?: ConfigEditableOption;
+  /** Defaults to `true`. */
+  show_header?: boolean;
   unit_of_measurement?:
     | string
     | Record<Intl.LDMLPluralRule, string | undefined>;

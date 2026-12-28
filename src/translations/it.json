@@ -81,6 +81,7 @@
       "step_amount": "Incremento quantità",
       "status_pattern": "Modello di stato (regex)",
       "status_map": "Mappa degli stati (codice -> stato)",
+      "show_header": "Mostra intestazione",
       "editable": "Modifica",
       "unit": "Unità",
       "conversion_factor": "Fattore di conversione",
@@ -103,6 +104,7 @@
     },
     "help": {
       "documentation": "Documentazione",
+      "show_header": "L'intestazione contiene l'interruttore principale e i pulsanti per modificare e aggiungere voci.",
       "unit_placeholder": "Predefinita del dispositivo",
       "plural_forms": "Alcune lingue cambiano la parola in base alla quantità. Queste sono le forme usate in {language}; quelle vuote usano l'unità qui sopra.",
       "plural_forms_docs": "Come funziona il plurale",

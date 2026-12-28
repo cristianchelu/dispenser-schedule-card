@@ -81,6 +81,7 @@
       "step_amount": "Pas de quantité",
       "status_pattern": "Modèle de statut (regex)",
       "status_map": "Correspondance des statuts (code -> statut)",
+      "show_header": "Afficher l'en-tête",
       "editable": "Modification",
       "unit": "Unité",
       "conversion_factor": "Facteur de conversion",
@@ -103,6 +104,7 @@
     },
     "help": {
       "documentation": "Documentation",
+      "show_header": "L'en-tête contient l'interrupteur principal et les boutons pour modifier et ajouter des entrées.",
       "unit_placeholder": "Valeur par défaut de l'appareil",
       "plural_forms": "Certaines langues changent le mot selon la quantité. Voici les formes utilisées en {language} ; les champs vides utilisent l'unité ci-dessus.",
       "plural_forms_docs": "Fonctionnement du pluriel",

@@ -874,7 +874,11 @@ class DispenserScheduleCard extends LitElement {
     };
   }
 
-  renderSwitch() {
+  private get _showHeader(): boolean {
+    return this._config.show_header !== false;
+  }
+
+  renderHeader() {
     const primaryEntityId = this.getPrimaryEntityId();
     const displayInfo = this._device.getDisplayInfo();
     const globalToggle = this._device.getGlobalToggle();
@@ -1203,7 +1207,9 @@ class DispenserScheduleCard extends LitElement {
           ${this.renderConfigErrors()}
           ${this._editSchedule
             ? this.renderFormButtons(this._editSchedule)
-            : this.renderSwitch()}
+            : this._showHeader
+              ? this.renderHeader()
+              : nothing}
           <div class="scroller" ${ref(this._onScrollerRef)}>
             ${this.renderContent()}
           </div>
@@ -1216,7 +1222,7 @@ class DispenserScheduleCard extends LitElement {
     const rows = this._editSchedule
       ? this._schedules.length
       : this.getDisplayedScheduleRows().length;
-    return 1 + rows;
+    return (this._showHeader ? 1 : 0) + rows;
   }
 
   /** Size limits for the Layout tab in sections views. */
@@ -1225,7 +1231,8 @@ class DispenserScheduleCard extends LitElement {
       columns: 12,
       rows: "auto",
       min_columns: 9,
-      min_rows: 3,
+      // Two feed rows, to fit what ran last and what comes next.
+      min_rows: this._showHeader ? 3 : 2,
     };
   }
 

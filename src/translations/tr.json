@@ -80,6 +80,7 @@
       "step_amount": "Miktar adımı",
       "status_pattern": "Durum kalıbı (regex)",
       "status_map": "Durum eşlemesi (kod -> durum)",
+      "show_header": "Başlığı göster",
       "editable": "Düzenleme",
       "unit": "Birim",
       "conversion_factor": "Dönüşüm katsayısı",
@@ -102,6 +103,7 @@
     },
     "help": {
       "documentation": "Belgeler",
+      "show_header": "Başlıkta ana anahtar ile kayıt düzenleme ve ekleme düğmeleri bulunur.",
       "unit_placeholder": "Cihaz varsayılanı",
       "plural_forms": "Bazı diller kelimeyi sayıya göre değiştirir. Bunlar {language} dilinin kullandığı biçimlerdir; boş olanlar yukarıdaki birimi kullanır.",
       "plural_forms_docs": "Çoğul biçimleri nasıl çalışır",

@@ -81,6 +81,7 @@
       "step_amount": "Pas cantitate",
       "status_pattern": "Model de stare (regex)",
       "status_map": "Corespondență stări (cod -> stare)",
+      "show_header": "Afișează antetul",
       "editable": "Editare",
       "unit": "Unitate",
       "conversion_factor": "Factor de conversie",
@@ -103,6 +104,7 @@
     },
     "help": {
       "documentation": "Documentație",
+      "show_header": "Antetul conține comutatorul principal și butoanele pentru editarea și adăugarea intrărilor.",
       "unit_placeholder": "Implicită a dispozitivului",
       "plural_forms": "Unele limbi schimbă cuvântul în funcție de număr. Acestea sunt formele folosite în {language}; cele goale folosesc unitatea de mai sus.",
       "plural_forms_docs": "Cum funcționează pluralul",

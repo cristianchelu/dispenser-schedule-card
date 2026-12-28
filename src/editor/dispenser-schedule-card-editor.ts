@@ -198,8 +198,13 @@ export class DispenserScheduleCardEditor extends LitElement {
     );
   }
 
-  private _editableSchema(): HaFormSchema[] {
+  private _generalSchema(): HaFormSchema[] {
     return [
+      {
+        name: "show_header",
+        selector: { boolean: {} },
+        helper: t("help.show_header"),
+      },
       {
         name: "editable",
         required: true,
@@ -215,16 +220,17 @@ export class DispenserScheduleCardEditor extends LitElement {
     ];
   }
 
-  private _editableChanged(ev: CustomEvent) {
+  private _generalChanged(ev: CustomEvent) {
     const config = this._config;
     if (!config) return;
-    const { editable } = ev.detail.value;
+    const { editable, show_header } = ev.detail.value;
     this._emit(
       compact({
         ...config,
         // `toggle` is the default; don't write it unless it was already there.
         editable:
           editable === "toggle" && !config.editable ? undefined : editable,
+        show_header: show_header === false ? false : undefined,
       })
     );
   }
@@ -509,10 +515,14 @@ export class DispenserScheduleCardEditor extends LitElement {
         <h3>${t("section.display")}</h3>
         <ha-form
           .hass=${this.hass}
-          .data=${{ editable: this._config.editable ?? "toggle" }}
-          .schema=${this._editableSchema()}
+          .data=${{
+            show_header: this._config.show_header !== false,
+            editable: this._config.editable ?? "toggle",
+          }}
+          .schema=${this._generalSchema()}
           .computeLabel=${this._computeLabel}
-          @value-changed=${this._editableChanged}
+          .computeHelper=${this._computeHelper}
+          @value-changed=${this._generalChanged}
         ></ha-form>
         ${this._renderUnits()}
         <ha-form

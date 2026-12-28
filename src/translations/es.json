@@ -80,6 +80,7 @@
       "step_amount": "Incremento de cantidad",
       "status_pattern": "Patrón de estado (regex)",
       "status_map": "Mapa de estados (código -> estado)",
+      "show_header": "Mostrar encabezado",
       "editable": "Edición",
       "unit": "Unidad",
       "conversion_factor": "Factor de conversión",
@@ -102,6 +103,7 @@
     },
     "help": {
       "documentation": "Documentación",
+      "show_header": "El encabezado contiene el interruptor principal y los botones para editar y añadir entradas.",
       "unit_placeholder": "Predeterminada del dispositivo",
       "plural_forms": "Algunos idiomas cambian la palabra según la cantidad. Estas son las formas que usa el {language}; las vacías usan la unidad de arriba.",
       "plural_forms_docs": "Cómo funciona el plural",
