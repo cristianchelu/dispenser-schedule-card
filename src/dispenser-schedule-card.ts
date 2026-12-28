@@ -40,7 +40,11 @@ import {
   type ConfigEditableOption,
 } from "./types/config";
 
-import { type HomeAssistant, EMPTY_HOME_ASSISTANT } from "./types/ha";
+import {
+  type HomeAssistant,
+  type LovelaceGridOptions,
+  EMPTY_HOME_ASSISTANT,
+} from "./types/ha";
 import localize from "./localization";
 import { memoize } from "./memoize";
 import { createDevice } from "./devices";
@@ -1180,6 +1184,16 @@ class DispenserScheduleCard extends LitElement {
       ? this._schedules.length
       : this.getDisplayedScheduleRows().length;
     return 1 + rows;
+  }
+
+  /** Size limits for the Layout tab in sections views. */
+  getGridOptions(): LovelaceGridOptions {
+    return {
+      columns: 12,
+      rows: "auto",
+      min_columns: 9,
+      min_rows: 3,
+    };
   }
 
   static getConfigElement(): HTMLElement {

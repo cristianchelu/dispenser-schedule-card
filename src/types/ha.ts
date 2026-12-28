@@ -66,6 +66,16 @@ export interface HomeAssistant {
   config: { state: string; time_zone?: string };
 }
 
+/** Card size in a sections view; a section is 12 columns wide. */
+export interface LovelaceGridOptions {
+  columns?: number | "full";
+  rows?: number | "auto";
+  min_columns?: number;
+  max_columns?: number;
+  min_rows?: number;
+  max_rows?: number;
+}
+
 /**
  * Placeholder until Lovelace sets `hass` (setConfig often runs first).
  * Devices sync real state on the first `updateHass` / `set hass`.
