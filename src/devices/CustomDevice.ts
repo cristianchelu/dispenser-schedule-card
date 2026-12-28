@@ -172,13 +172,10 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
   }
 
   getDisplayStatus(entry: ScheduleEntry): EntryStatus {
-    const { hour, minute, status } = entry;
+    const { status } = entry;
 
     if (status === EntryStatus.PENDING) {
-      const scheduledDate = new Date();
-      scheduledDate.setHours(hour, minute);
-      const isPastDue = new Date().getTime() > scheduledDate.getTime();
-      if (isPastDue) {
+      if (this.isPastDue(entry)) {
         return EntryStatus.SKIPPED;
       }
 

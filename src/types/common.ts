@@ -243,6 +243,11 @@ export abstract class Device<
     return appliesOnWeekday(entry.weekdays, today);
   }
 
+  /** Whether the entry's time today, to the minute, is over in HA's time zone. */
+  isPastDue({ hour, minute }: ScheduleEntry): boolean {
+    return hour * 60 + minute < getMinutesOfDay(this.hass.config.time_zone);
+  }
+
   /** Whether the entry's time today has not come yet in HA's time zone. */
   isStillToCome({ hour, minute }: ScheduleEntry): boolean {
     return hour * 60 + minute > getMinutesOfDay(this.hass.config.time_zone);

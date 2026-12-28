@@ -434,15 +434,11 @@ export default class PetLibroDevice extends Device<PetLibroDeviceConfig> {
   }
 
   getDisplayStatus(entry: ScheduleEntry): EntryStatus {
-    const { hour, minute, status } = entry;
+    const { status } = entry;
 
     if (status === EntryStatus.PENDING) {
-      if (this.entryAppliesToday(entry)) {
-        const scheduledDate = new Date();
-        scheduledDate.setHours(hour, minute);
-        if (Date.now() > scheduledDate.getTime()) {
-          return EntryStatus.SKIPPED;
-        }
+      if (this.entryAppliesToday(entry) && this.isPastDue(entry)) {
+        return EntryStatus.SKIPPED;
       }
 
       const globalToggle = this.getGlobalToggle();

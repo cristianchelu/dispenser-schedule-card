@@ -22,7 +22,6 @@ import {
   formatWeekday,
   formatWeekdays,
   getFirstWeekdayOfLocale,
-  getMinutesOfDay,
   weekdaysInLocaleOrder,
 } from "./types/weekday";
 import {
@@ -214,8 +213,7 @@ class DispenserScheduleCard extends LitElement {
     let next = withStatus(EntryStatus.PENDING);
     if (next === -1) {
       // Not every device reports what has run, so go by the clock.
-      const now = getMinutesOfDay(this._hass.config.time_zone);
-      next = rows.findIndex((row) => row.hour * 60 + row.minute >= now);
+      next = rows.findIndex((row) => !this._device.isPastDue(row));
     }
     return next === -1 ? rows.length - 1 : Math.max(next - 1, 0);
   }
