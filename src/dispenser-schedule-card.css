@@ -1,6 +1,6 @@
 :host {
   --timeline-width: 1.25pt;
-  --gap-size: 8px;
+  --gap-size: var(--entities-card-row-gap, var(--card-row-gap, 8px));
   --timeline-inset: 4px;
 }
 
@@ -13,12 +13,6 @@
 .edit-button {
   margin-right: 8px;
   margin-inline-end: 8px;
-}
-
-.card-header {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
 }
 
 .edit-menu {
@@ -108,7 +102,7 @@ ha-time-input {
   flex: 1 1 auto;
   min-width: 0;
   color: var(--primary-text-color);
-  font-size: var(--ha-font-size-body, 14px);
+  font-size: var(--ha-font-size-m, 14px);
   line-height: 1.4;
 }
 
@@ -120,21 +114,6 @@ ha-time-input {
   color: var(--secondary-text-color);
   font-size: var(--ha-font-size-s, 12px);
   line-height: var(--ha-line-height-condensed, 16px);
-}
-
-.entry-label-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1px solid var(--outline-color);
-  border-radius: var(--ha-border-radius-sm, 4px);
-  background-color: var(--card-background-color, var(--ha-card-background));
-  color: var(--primary-text-color);
-  font: inherit;
-}
-
-.entry-label-input:invalid {
-  border-color: var(--error-color);
 }
 
 .weekday-select {
@@ -261,6 +240,13 @@ ha-time-input {
   min-width: 0;
 }
 
+/* Same size as the toggles in HA's own entity rows (ha-entity-toggle). */
+.dispenser-entity-row__header-controls ha-switch {
+  --ha-switch-width: var(--ha-entity-toggle-switch-width, 38px);
+  --ha-switch-size: var(--ha-entity-toggle-switch-size, 20px);
+  --ha-switch-thumb-size: var(--ha-entity-toggle-switch-thumb-size, 14px);
+}
+
 .dispenser-entity-row.timeline::before {
   content: " ";
   display: block;
@@ -269,7 +255,7 @@ ha-time-input {
   left: calc(20px - (var(--timeline-width) / 2));
   width: var(--timeline-width);
   height: calc(var(--timeline-inset) * 2 + var(--gap-size));
-  background-color: var(--state-icon-color, var(--paper-item-icon-color));
+  background-color: var(--state-icon-color);
   opacity: 0.2;
 }
 
@@ -303,7 +289,6 @@ ha-input {
 }
 
 .empty-row {
-  --paper-item-icon-color: var(--disabled-text-color);
   --state-icon-color: var(--disabled-text-color);
 }
 

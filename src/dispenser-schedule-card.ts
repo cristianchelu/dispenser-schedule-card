@@ -556,7 +556,6 @@ class DispenserScheduleCard extends LitElement {
   getRowStyle(color?: string) {
     return {
       "--state-icon-color": color,
-      "--paper-item-icon-color": color,
     };
   }
 
