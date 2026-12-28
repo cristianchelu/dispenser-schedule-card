@@ -53,7 +53,7 @@ export default function localize(
   let langStored: string | null = null;
 
   try {
-    langStored = JSON.parse(localStorage.getItem("selectedLanguage") ?? "");
+    langStored = JSON.parse(localStorage.getItem("selectedLanguage") ?? "null");
   } catch (e) {
     langStored = localStorage.getItem("selectedLanguage");
   }

@@ -41,6 +41,7 @@ import {
 
 import { type HomeAssistant, EMPTY_HOME_ASSISTANT } from "./types/ha";
 import localize from "./localization";
+import { memoize } from "./memoize";
 import { createDevice } from "./devices";
 import { renderEntityRow } from "./rows/entityRow";
 
@@ -48,6 +49,8 @@ import DispenserScheduleCardStyles from "./dispenser-schedule-card.css";
 
 import "./editor/dispenser-schedule-card-editor";
 import { detectDevice } from "./editor/devices";
+
+const pluralRules = memoize((language) => new Intl.PluralRules(language));
 
 const createEntityNotFoundWarning = (hass: HomeAssistant, entityId?: string) =>
   hass.config.state !== STATE_NOT_RUNNING
@@ -418,9 +421,7 @@ class DispenserScheduleCard extends LitElement {
 
   private _pluralCategory(value: number): Intl.LDMLPluralRule {
     try {
-      return new Intl.PluralRules(this._hass.locale.language, {
-        type: "cardinal",
-      }).select(value);
+      return pluralRules(this._hass.locale.language).select(value);
     } catch (_error) {
       return "other";
     }

@@ -1,3 +1,4 @@
+import { memoize } from "../memoize";
 import type { HassFirstWeekday } from "./ha";
 
 /** ISO 8601 weekday: Monday = 1 … Sunday = 7 */
@@ -53,6 +54,26 @@ export function weekdayFromYmd(
   return jsWeekdayToWeekday(new Date(utc).getUTCDay());
 }
 
+// Formatters are slow to create, and these are needed for every row.
+const dateFormat = memoize(
+  (timeZone) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+);
+const timeFormat = memoize(
+  (timeZone) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    })
+);
+
 /**
  * Today's calendar date in `timeZone` (IANA), then its ISO weekday.
  * Falls back to local date when `timeZone` is missing/invalid.
@@ -63,13 +84,7 @@ export function getTodayWeekday(timeZone?: string): Weekday {
     return jsWeekdayToWeekday(now.getDay());
   }
   try {
-    const fmt = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    const parts = fmt.formatToParts(now);
+    const parts = dateFormat(timeZone).formatToParts(now);
     const y = parseInt(parts.find((p) => p.type === "year")?.value ?? "", 10);
     const m = parseInt(parts.find((p) => p.type === "month")?.value ?? "", 10);
     const d = parseInt(parts.find((p) => p.type === "day")?.value ?? "", 10);
@@ -91,12 +106,7 @@ export function getMinutesOfDay(timeZone?: string): number {
   const local = now.getHours() * 60 + now.getMinutes();
   if (!timeZone) return local;
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hour: "numeric",
-      minute: "numeric",
-      hourCycle: "h23",
-    }).formatToParts(now);
+    const parts = timeFormat(timeZone).formatToParts(now);
     const h = parseInt(parts.find((p) => p.type === "hour")?.value ?? "", 10);
     const m = parseInt(parts.find((p) => p.type === "minute")?.value ?? "", 10);
     return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : local;
