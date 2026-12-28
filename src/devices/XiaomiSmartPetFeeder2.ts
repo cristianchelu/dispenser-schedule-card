@@ -59,6 +59,17 @@ function parseRawValue(raw: string | undefined): FeederState | null {
   return { globalToggle, entryTokens: entries.split(",").slice(1) };
 }
 
+/**
+ * The feeder has no ids, and positions shift when its list changes, so an entry
+ * is known by its content. Identical ones are numbered.
+ */
+function entryKeys(entryTokens: string[]): string[] {
+  return entryTokens.map((token, index) => {
+    const before = entryTokens.slice(0, index).filter((t) => t === token);
+    return `${token}#${before.length}`;
+  });
+}
+
 function serialize(globalToggle: string, entryTokens: string[]): string {
   return `[${[globalToggle, ...entryTokens].join(",")}]`;
 }
@@ -120,11 +131,12 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
 
   getSchedule(): ScheduleEntry[] {
     const entryTokens = this.feederState?.entryTokens ?? [];
+    const keys = entryKeys(entryTokens);
     const schedules: ScheduleEntry[] = [];
     for (let i = 0; i < entryTokens.length && i < MAX_ENTRIES; i++) {
       const parsed = parseEntryToken(entryTokens[i]);
       if (!parsed) continue;
-      schedules.push({ key: String(i), ...parsed });
+      schedules.push({ key: keys[i], ...parsed });
     }
     return schedules.sort((a, b) => a.hour - b.hour || a.minute - b.minute);
   }
@@ -164,33 +176,30 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     await this.writeState(globalToggle, entryTokens);
   }
 
-  async editEntry(entry: EditScheduleEntry): Promise<void> {
-    if (entry.key === null) return;
-    const idx = parseInt(entry.key, 10);
-    if (Number.isNaN(idx) || idx < 0) return;
-
+  /** Replace one entry's token, or remove it by returning `null`. */
+  private async updateEntry(
+    key: string,
+    update: (entry: Omit<ScheduleEntry, "key">) => string | null
+  ): Promise<void> {
     const { globalToggle, entryTokens } = this.requireFeederState();
-    if (idx >= entryTokens.length) return;
-
-    const prev = parseEntryToken(entryTokens[idx]);
-    const skipped = prev?.status === EntryStatus.SKIPPED;
-    entryTokens[idx] = encodeEntryToken(
-      entry.hour,
-      entry.minute,
-      entry.values[0],
-      skipped
-    );
+    const index = entryKeys(entryTokens).indexOf(key);
+    const entry = parseEntryToken(entryTokens[index] ?? "");
+    if (!entry) throw new Error("The entry is no longer in the schedule");
+    const token = update(entry);
+    entryTokens.splice(index, 1, ...(token === null ? [] : [token]));
     await this.writeState(globalToggle, entryTokens);
   }
 
-  async removeEntry(entry: ScheduleEntry): Promise<void> {
-    const idx = parseInt(entry.key, 10);
-    if (Number.isNaN(idx) || idx < 0) return;
+  async editEntry(entry: EditScheduleEntry): Promise<void> {
+    if (entry.key === null) return;
+    const { hour, minute, values } = entry;
+    await this.updateEntry(entry.key, ({ status }) =>
+      encodeEntryToken(hour, minute, values[0], status === EntryStatus.SKIPPED)
+    );
+  }
 
-    const { globalToggle, entryTokens } = this.requireFeederState();
-    if (idx >= entryTokens.length) return;
-    entryTokens.splice(idx, 1);
-    await this.writeState(globalToggle, entryTokens);
+  async removeEntry(entry: ScheduleEntry): Promise<void> {
+    await this.updateEntry(entry.key, () => null);
   }
 
   /** The feeder can't keep an entry off, only skip it for today. */
@@ -216,19 +225,9 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     entry: ScheduleEntry,
     skip: boolean
   ): Promise<void> {
-    const idx = parseInt(entry.key, 10);
-    if (Number.isNaN(idx) || idx < 0) return;
-
-    const { globalToggle, entryTokens } = this.requireFeederState();
-    const parsed = parseEntryToken(entryTokens[idx] ?? "");
-    if (!parsed) return;
-    entryTokens[idx] = encodeEntryToken(
-      parsed.hour,
-      parsed.minute,
-      parsed.values[0],
-      skip
+    await this.updateEntry(entry.key, ({ hour, minute, values }) =>
+      encodeEntryToken(hour, minute, values[0], skip)
     );
-    await this.writeState(globalToggle, entryTokens);
   }
 
   async setGlobalToggle(enabled: boolean): Promise<void> {

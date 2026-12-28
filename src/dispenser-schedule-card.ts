@@ -1,5 +1,6 @@
 import { html, LitElement, nothing, unsafeCSS } from "lit";
 import { ref } from "lit/directives/ref.js";
+import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { STATE_NOT_RUNNING } from "home-assistant-js-websocket";
 import { formatFraction } from "./fraction";
@@ -1145,7 +1146,12 @@ class DispenserScheduleCard extends LitElement {
         nameTitle: label,
       });
     }
-    return listRows.map(this.renderScheduleRow, this);
+    // Keyed, so an open menu stays with its entry when the list changes.
+    return repeat(
+      listRows,
+      (entry, index) => entry.key ?? index,
+      (entry) => this.renderScheduleRow(entry)
+    );
   }
 
   render() {
