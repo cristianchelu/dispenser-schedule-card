@@ -772,6 +772,8 @@ class DispenserScheduleCard extends LitElement {
 
     const switchElement = globalToggle
       ? html`<ha-switch
+          .accessibleLabel=${rowTitle}
+          aria-label=${rowTitle}
           .checked=${globalToggle.state}
           @change=${(ev: Event) =>
             this._device.setGlobalToggle(
@@ -942,6 +944,7 @@ class DispenserScheduleCard extends LitElement {
           ? html`<div class="edit-field">
               <label class="edit-field-label">${entryLabelFieldLabel}</label>
               <ha-input
+                .accessibleLabel=${entryLabelFieldLabel}
                 .value=${entry.label ?? ""}
                 .required=${labelConstraints.required ?? false}
                 .minlength=${labelConstraints.minLength}
@@ -990,7 +993,7 @@ class DispenserScheduleCard extends LitElement {
           return html`<div class="edit-field">
             <label class="edit-field-label">${label}</label>
             <ha-input
-              aria-label=${label}
+              .accessibleLabel=${label}
               .value=${String(value)}
               type="number"
               without-spin-buttons
@@ -1014,9 +1017,10 @@ class DispenserScheduleCard extends LitElement {
                 >${callSoundFieldLabel}</span
               >
               <ha-switch
+                .accessibleLabel=${callSoundFieldLabel}
+                aria-label=${callSoundFieldLabel}
                 .checked=${entry.callSound ?? false}
                 @change=${this.handleCallSoundChanged}
-                aria-label=${callSoundFieldLabel}
               ></ha-switch>
             </div>`
           : nothing}
