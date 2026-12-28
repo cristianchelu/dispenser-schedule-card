@@ -71,7 +71,8 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
   }
 
   get capabilities(): DeviceCapabilities {
-    const actions = this.deviceConfig.actions;
+    // Without the current entries, a new one could take a slot that's in use.
+    const actions = this.isAvailable() ? this.deviceConfig.actions : undefined;
     return {
       hasEntryToggle: !!actions?.toggle,
       hasGlobalToggle: !!this.deviceConfig.switch,
@@ -114,7 +115,7 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
 
   isAvailable(): boolean {
     const entity = this.hass.states[this.deviceConfig.entity];
-    return !!entity && entity.state !== "unavailable";
+    return !!entity && !["unavailable", "unknown"].includes(entity.state);
   }
 
   getSchedule(): ScheduleEntry[] {
@@ -216,6 +217,9 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
   }
 
   async addEntry(entry: EditScheduleEntry): Promise<void> {
+    if (!this.isAvailable()) {
+      throw new Error("The feeder's current schedule is not known yet");
+    }
     const existingKeys = this.getSchedule().map((e) => parseInt(e.key));
     const id = getNextId(existingKeys);
     const amountKey = this.getAmountKey("add");

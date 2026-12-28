@@ -44,22 +44,21 @@ function encodeEntryToken(
   return `${pad2(hour)}${pad2(minute)}${pad2(value)}${enabled ? "01" : "00"}`;
 }
 
-function parseRawValue(raw: string | undefined): {
+interface FeederState {
   globalToggle: string;
   entryTokens: string[];
-} {
-  if (!raw || typeof raw !== "string") {
-    return { globalToggle: "1", entryTokens: [] };
-  }
-  const trimmed = raw.trim();
+}
+
+/** `null` until the feeder's schedule has been read, e.g. while `unknown`. */
+function parseRawValue(raw: string | undefined): FeederState | null {
+  const trimmed = raw?.trim() ?? "";
+  if (!/^(\[.*\]|[01](,.*)?)$/.test(trimmed)) return null;
   const inner = trimmed.replace(/^\[/, "").replace(/\]$/, "");
-  const parts = inner.length ? inner.split(",") : [];
-  if (parts.length === 0) {
-    return { globalToggle: "1", entryTokens: [] };
-  }
-  const globalToggle = parts[0] === "0" ? "0" : "1";
-  const entryTokens = parts.slice(1).filter((p) => p.length > 0);
-  return { globalToggle, entryTokens };
+  const [first, ...rest] = inner.split(",");
+  return {
+    globalToggle: first === "0" ? "0" : "1",
+    entryTokens: rest.filter((token) => token.length > 0),
+  };
 }
 
 function serialize(globalToggle: string, entryTokens: string[]): string {
@@ -67,13 +66,27 @@ function serialize(globalToggle: string, entryTokens: string[]): string {
 }
 
 export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2DeviceConfig> {
+  private get feederState(): FeederState | null {
+    return parseRawValue(this.hass.states[this.deviceConfig.entity]?.state);
+  }
+
+  /** For writing: every write replaces the schedule, so it must be known. */
+  private requireFeederState(): FeederState {
+    const state = this.feederState;
+    if (!state) {
+      throw new Error("The feeder's current schedule is not known yet");
+    }
+    return state;
+  }
+
   get capabilities(): DeviceCapabilities {
+    const canWrite = this.feederState !== null;
     return {
-      hasEntryToggle: true,
+      hasEntryToggle: canWrite,
       hasGlobalToggle: true,
-      canAddEntries: true,
-      canRemoveEntries: true,
-      canEditEntries: true,
+      canAddEntries: canWrite,
+      canRemoveEntries: canWrite,
+      canEditEntries: canWrite,
       maxEntries: MAX_ENTRIES,
       weeklySchedule: false,
       hasTodaySkip: false,
@@ -104,13 +117,11 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
   }
 
   isAvailable(): boolean {
-    const entity = this.hass.states[this.deviceConfig.entity];
-    return !!entity && entity.state !== "unavailable";
+    return this.feederState !== null;
   }
 
   getSchedule(): ScheduleEntry[] {
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { entryTokens } = parseRawValue(state);
+    const entryTokens = this.feederState?.entryTokens ?? [];
     const schedules: ScheduleEntry[] = [];
     for (let i = 0; i < entryTokens.length && i < MAX_ENTRIES; i++) {
       const parsed = parseEntryToken(entryTokens[i]);
@@ -121,9 +132,8 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
   }
 
   getGlobalToggle(): GlobalToggleInfo | null {
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { globalToggle } = parseRawValue(state);
-    return { state: globalToggle === "1" };
+    const state = this.feederState;
+    return state && { state: state.globalToggle === "1" };
   }
 
   getDisplayStatus(entry: ScheduleEntry): EntryStatus {
@@ -152,8 +162,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
   }
 
   async addEntry(entry: EditScheduleEntry): Promise<void> {
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { globalToggle, entryTokens } = parseRawValue(state);
+    const { globalToggle, entryTokens } = this.requireFeederState();
     if (entryTokens.length >= MAX_ENTRIES) return;
     entryTokens.push(
       encodeEntryToken(entry.hour, entry.minute, entry.values[0], true)
@@ -166,8 +175,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     const idx = parseInt(entry.key, 10);
     if (Number.isNaN(idx) || idx < 0) return;
 
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { globalToggle, entryTokens } = parseRawValue(state);
+    const { globalToggle, entryTokens } = this.requireFeederState();
     if (idx >= entryTokens.length) return;
 
     const prev = parseEntryToken(entryTokens[idx]);
@@ -185,8 +193,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     const idx = parseInt(entry.key, 10);
     if (Number.isNaN(idx) || idx < 0) return;
 
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { globalToggle, entryTokens } = parseRawValue(state);
+    const { globalToggle, entryTokens } = this.requireFeederState();
     if (idx >= entryTokens.length) return;
     entryTokens.splice(idx, 1);
     await this.writeState(globalToggle, entryTokens);
@@ -196,8 +203,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     const idx = parseInt(entry.key, 10);
     if (Number.isNaN(idx) || idx < 0) return;
 
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { globalToggle, entryTokens } = parseRawValue(state);
+    const { globalToggle, entryTokens } = this.requireFeederState();
     if (idx >= entryTokens.length) return;
 
     const parsed = parseEntryToken(entryTokens[idx]);
@@ -213,8 +219,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
   }
 
   async setGlobalToggle(enabled: boolean): Promise<void> {
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const { entryTokens } = parseRawValue(state);
+    const { entryTokens } = this.requireFeederState();
     await this.writeState(enabled ? "1" : "0", entryTokens);
   }
 

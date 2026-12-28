@@ -815,6 +815,9 @@ class DispenserScheduleCard extends LitElement {
   isSaveDisabled(entry: EditScheduleEntry) {
     const fields = this._device.entryFields;
     const caps = this._device.capabilities;
+    const canSave =
+      entry.key === null ? caps.canAddEntries : caps.canEditEntries;
+    if (!canSave) return true;
     const valuesInvalid = fields.some((field, fieldIndex) => {
       const value = entry.values[fieldIndex];
       return (
