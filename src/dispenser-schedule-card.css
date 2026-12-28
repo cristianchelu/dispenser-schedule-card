@@ -8,6 +8,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-size);
+  box-sizing: border-box;
 }
 
 .edit-button {
@@ -144,6 +145,12 @@ ha-time-input {
   width: 100%;
   outline: none;
   transition: background-color 180ms ease-in-out;
+}
+
+/* Always leave room for the secondary line, which some rows only have outside
+   edit mode, so rows don't move when it comes and goes. */
+.dispenser-entity-row.timeline:not(.header-row) .dispenser-entity-row__row {
+  min-height: 2lh;
 }
 
 .dispenser-entity-row__info {

@@ -94,6 +94,9 @@ class DispenserScheduleCard extends LitElement {
   /** `editable` from YAML. Applied only once the device can actually write. */
   private _requestedEditable: ConfigEditableOption = "toggle";
 
+  /** Height of the feed rows the edit form replaced, in px. */
+  private _listHeight = 0;
+
   private _entryLabelInputEl: ConstraintValidatableElement | null = null;
 
   private _onEntryLabelInputRef = (el: Element | undefined) => {
@@ -175,7 +178,15 @@ class DispenserScheduleCard extends LitElement {
     this._isEditing = !this._isEditing;
   }
 
+  /** Call before opening the form, which replaces the feed rows. */
+  private _rememberList() {
+    this._listHeight =
+      this.renderRoot.querySelector<HTMLElement>(".card-content")
+        ?.offsetHeight ?? 0;
+  }
+
   handleEditEntry(entry: ScheduleEntry) {
+    this._rememberList();
     this._editSchedule = {
       key: entry.key,
       hour: entry.hour,
@@ -188,6 +199,7 @@ class DispenserScheduleCard extends LitElement {
   }
 
   handleAddEntry() {
+    this._rememberList();
     this._editSchedule = this._device.getNewEntryDefaults();
   }
 
@@ -1063,7 +1075,14 @@ class DispenserScheduleCard extends LitElement {
     }
     return html`
       <ha-card>
-        <div class="card-content">
+        <div
+          class="card-content"
+          style=${styleMap({
+            "min-height": this._editSchedule
+              ? `${this._listHeight}px`
+              : undefined,
+          })}
+        >
           ${this.renderConfigErrors()}
           ${this._editSchedule ? nothing : this.renderSwitch()}
           ${this.renderContent()}
