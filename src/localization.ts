@@ -63,7 +63,10 @@ export default function localize(
     .replace("-", "_");
 
   let translated =
-    lookup(languages[lang], path) ?? lookup(languages[DEFAULT_LANG], path);
+    lookup(languages[lang], path) ??
+    // A regional variant, e.g. es-419 or de-CH.
+    lookup(languages[lang.split("_")[0]], path) ??
+    lookup(languages[DEFAULT_LANG], path);
   if (translated === undefined) {
     return;
   }
