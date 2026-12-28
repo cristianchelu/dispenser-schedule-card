@@ -229,10 +229,10 @@ class DispenserScheduleCard extends LitElement {
     const index = this._currentRowIndex(rows);
     const key = rows[index]?.key;
     if (!force && key === this._currentRowKey) return;
-    this._currentRowKey = key;
     const scroller = this._scroller;
     // Hidden cards have no height. The resize observer comes back to them.
     if (!scroller?.clientHeight) return;
+    this._currentRowKey = key;
     const rowElements = scroller.querySelectorAll<HTMLElement>(
       ".dispenser-entity-row"
     );
@@ -248,12 +248,19 @@ class DispenserScheduleCard extends LitElement {
       rowElements[Math.max(top, 0)].offsetTop - first.offsetTop;
   }
 
+  /** While editing, the list only starts at the current row. */
+  private get _followsCurrentRow(): boolean {
+    return !this._isEditing || this._currentRowKey === undefined;
+  }
+
   private _resizeObserver = new ResizeObserver(() => {
     // A change of width alone, e.g. rotating a phone, hides no other rows.
     const height = this._scroller?.clientHeight ?? 0;
     if (height === this._scrollerHeight) return;
     this._scrollerHeight = height;
-    if (!this._editSchedule && !this._isEditing) this._scrollToCurrentRow(true);
+    if (!this._editSchedule && this._followsCurrentRow) {
+      this._scrollToCurrentRow(true);
+    }
   });
 
   private _onScrollerRef = (el: Element | undefined) => {
@@ -272,7 +279,7 @@ class DispenserScheduleCard extends LitElement {
       }
     } else if (formWasOpen) {
       this._scroller.scrollTop = this._listScrollTop;
-    } else if (!this._isEditing || this._currentRowKey === undefined) {
+    } else if (this._followsCurrentRow) {
       this._scrollToCurrentRow(changed.has("_isEditing"));
     }
   }
