@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, unsafeCSS } from "lit";
+import { live } from "lit/directives/live.js";
 import { ref } from "lit/directives/ref.js";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -56,6 +57,9 @@ import DispenserScheduleCardStyles from "./dispenser-schedule-card.css";
 import "./editor/dispenser-schedule-card-editor";
 import { detectDevice } from "./editor/devices";
 
+/** How long the feeder gets to follow its switch, as in HA's own toggles. */
+const TOGGLE_TIMEOUT_MS = 2000;
+
 const pluralRules = memoize((language) => new Intl.PluralRules(language));
 
 const createEntityNotFoundWarning = (hass: HomeAssistant, entityId?: string) =>
@@ -95,6 +99,8 @@ class DispenserScheduleCard extends LitElement {
   declare _schedules: Array<ScheduleEntry>;
   declare _editSchedule: EditScheduleEntry | null;
   declare _isSaving: boolean;
+  /** What the global switch was just set to, until the feeder follows. */
+  declare _requestedToggle: boolean | undefined;
   declare _device: Device;
 
   /** `editable` from YAML. Applied only once the device can actually write. */
@@ -140,6 +146,7 @@ class DispenserScheduleCard extends LitElement {
       _schedules: { state: true },
       _editSchedule: { state: true },
       _isSaving: { state: true },
+      _requestedToggle: { state: true },
     };
   }
 
@@ -799,6 +806,17 @@ class DispenserScheduleCard extends LitElement {
     });
   }
 
+  /** Show the requested state at first, then whatever the feeder reports. */
+  async handleGlobalToggle(ev: Event) {
+    this._requestedToggle = (ev.target as HTMLInputElement).checked;
+    try {
+      await this._device.setGlobalToggle(this._requestedToggle);
+      await new Promise((resolve) => setTimeout(resolve, TOGGLE_TIMEOUT_MS));
+    } finally {
+      this._requestedToggle = undefined;
+    }
+  }
+
   handleTimeChanged(ev: CustomEvent) {
     const entry = this._editSchedule;
     if (!entry) return;
@@ -866,11 +884,8 @@ class DispenserScheduleCard extends LitElement {
       ? html`<ha-switch
           .accessibleLabel=${rowTitle}
           aria-label=${rowTitle}
-          .checked=${globalToggle.state}
-          @change=${(ev: Event) =>
-            this._device.setGlobalToggle(
-              (ev.target as HTMLInputElement).checked
-            )}
+          .checked=${live(this._requestedToggle ?? globalToggle.state)}
+          @change=${this.handleGlobalToggle}
         ></ha-switch>`
       : nothing;
 
