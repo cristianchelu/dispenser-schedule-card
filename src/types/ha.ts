@@ -61,6 +61,7 @@ export interface HomeAssistant {
   locale: {
     language: string;
     first_weekday?: HassFirstWeekday;
+    time_format?: "language" | "system" | "12" | "24";
   };
   localize(key: string, params?: Record<string, string>): string;
   config: { state: string; time_zone?: string };

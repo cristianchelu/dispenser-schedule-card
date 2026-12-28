@@ -5,6 +5,7 @@ import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { STATE_NOT_RUNNING } from "home-assistant-js-websocket";
 import { formatFraction } from "./fraction";
+import { formatTime } from "./formatTime";
 
 import { customElement } from "lit/decorators/custom-element.js";
 
@@ -378,7 +379,7 @@ class DispenserScheduleCard extends LitElement {
   }
 
   renderTimeString(entry: ScheduleEntry): string {
-    return `${entry.hour}:${entry.minute.toString().padStart(2, "0")}`;
+    return formatTime(entry.hour, entry.minute, this._hass.locale);
   }
 
   /** Non-edit primary line: "HH:MM" or "HH:MM ⸱ Label". */
