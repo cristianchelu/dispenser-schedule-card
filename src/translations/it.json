@@ -83,6 +83,7 @@
       "status_map": "Mappa degli stati (codice -> stato)",
       "show_header": "Mostra intestazione",
       "editable": "Modifica",
+      "edit_form": "Modulo di modifica",
       "unit": "Unità",
       "conversion_factor": "Fattore di conversione",
       "approximate": "Approssimato (~)",
@@ -94,6 +95,10 @@
       "always": "Sempre",
       "toggle": "Commuta",
       "never": "Mai"
+    },
+    "edit_form": {
+      "card": "Nella scheda",
+      "dialog": "Finestra"
     },
     "plural": {
       "zero": "Zero",

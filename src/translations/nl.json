@@ -82,6 +82,7 @@
       "status_map": "Statustoewijzing (code -> status)",
       "show_header": "Koptekst tonen",
       "editable": "Bewerken",
+      "edit_form": "Bewerkformulier",
       "unit": "Eenheid",
       "conversion_factor": "Omrekeningsfactor",
       "approximate": "Ongeveer (~)",
@@ -93,6 +94,10 @@
       "always": "Altijd",
       "toggle": "Schakelen",
       "never": "Nooit"
+    },
+    "edit_form": {
+      "card": "In de kaart",
+      "dialog": "Dialoogvenster"
     },
     "plural": {
       "zero": "Nul",

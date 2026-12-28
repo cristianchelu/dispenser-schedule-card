@@ -12,6 +12,8 @@ export type DisplayConfig = Record<string, DisplayConfigEntry>;
 export interface DispenserScheduleCardConfig {
   device: DeviceConfig;
   editable?: ConfigEditableOption;
+  /** Where to edit an entry. Defaults to `card`, in place of the feed rows. */
+  edit_form?: "card" | "dialog";
   /** Defaults to `true`. */
   show_header?: boolean;
   unit_of_measurement?:

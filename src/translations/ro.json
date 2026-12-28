@@ -83,6 +83,7 @@
       "status_map": "Corespondență stări (cod -> stare)",
       "show_header": "Afișează antetul",
       "editable": "Editare",
+      "edit_form": "Formular de editare",
       "unit": "Unitate",
       "conversion_factor": "Factor de conversie",
       "approximate": "Aproximativ (~)",
@@ -94,6 +95,10 @@
       "always": "Mereu",
       "toggle": "Comutare",
       "never": "Niciodată"
+    },
+    "edit_form": {
+      "card": "În card",
+      "dialog": "Fereastră"
     },
     "plural": {
       "zero": "Zero",

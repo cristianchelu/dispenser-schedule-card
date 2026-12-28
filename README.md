@@ -118,6 +118,7 @@ Alternatively, paste `{{ device_id('sensor.your_feeder_entity') }}` into
 | --------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `device`              | **Required** | Device block. Must include `type`. All other keys in this block depend on the device type — see the per-device docs in the table above for specifics.   |
 | `editable`            | _Optional_   | Whether the schedule is editable. `always`, `toggle`, or `never`. Defaults to `toggle` when the device supports editing or toggling; otherwise `never`. |
+| `edit_form`           | _Optional_   | Where to edit an entry: `card` (in place of the schedule) or `dialog` (a dialog, or a bottom sheet on small screens). Defaults to `card`.               |
 | `show_header`         | _Optional_   | Whether to show the header. Defaults to `true`. The main switch and the buttons for editing and adding entries are hidden with it.                      |
 | `unit_of_measurement` | _Optional_   | Unit label. String or object with plural forms — see [Pluralization](#pluralization). Defaults to `portions`.                                           |
 | `alternate_unit`      | _Optional_   | Display a secondary unit of measurement, with a conversion factor — see [`alternate_unit` options](#alternate_unit-options).                            |

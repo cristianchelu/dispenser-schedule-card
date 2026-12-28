@@ -83,6 +83,7 @@
       "status_map": "Mapa d'estats (codi -> estat)",
       "show_header": "Mostra la capçalera",
       "editable": "Edició",
+      "edit_form": "Formulari d'edició",
       "unit": "Unitat",
       "conversion_factor": "Factor de conversió",
       "approximate": "Aproximat (~)",
@@ -94,6 +95,10 @@
       "always": "Sempre",
       "toggle": "Commuta",
       "never": "Mai"
+    },
+    "edit_form": {
+      "card": "A la targeta",
+      "dialog": "Diàleg"
     },
     "plural": {
       "zero": "Zero",

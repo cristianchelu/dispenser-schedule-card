@@ -52,7 +52,14 @@ import { memoize } from "./memoize";
 import { createDevice } from "./devices";
 import { renderEntityRow } from "./rows/entityRow";
 
+import {
+  canShowEntryDialog,
+  showEntryDialog,
+  type EntryForm,
+} from "./entry-dialog";
+
 import DispenserScheduleCardStyles from "./dispenser-schedule-card.css";
+import EntryFormStyles from "./entry-form.css";
 
 import "./editor/dispenser-schedule-card-editor";
 import { detectDevice } from "./editor/devices";
@@ -91,7 +98,7 @@ function asConstraintValidatable(
 }
 
 @customElement("dispenser-schedule-card")
-class DispenserScheduleCard extends LitElement {
+class DispenserScheduleCard extends LitElement implements EntryForm {
   declare _config: DispenserScheduleCardConfig;
   declare _hass: HomeAssistant;
   declare _isEditing: boolean;
@@ -105,6 +112,10 @@ class DispenserScheduleCard extends LitElement {
 
   /** `editable` from YAML. Applied only once the device can actually write. */
   private _requestedEditable: ConfigEditableOption = "toggle";
+
+  /** The entry as the form opened with it. */
+  private _originalEntry: EditScheduleEntry | null = null;
+  private _isFormInDialog = false;
 
   /** Height of the feed rows the edit form replaced, in px. */
   private _listHeight = 0;
@@ -152,7 +163,7 @@ class DispenserScheduleCard extends LitElement {
   }
 
   static get styles() {
-    return unsafeCSS(DispenserScheduleCardStyles);
+    return [unsafeCSS(DispenserScheduleCardStyles), unsafeCSS(EntryFormStyles)];
   }
 
   set hass(hass: HomeAssistant) {
@@ -198,7 +209,35 @@ class DispenserScheduleCard extends LitElement {
     this._isEditing = !this._isEditing;
   }
 
-  /** Call before opening the form, which replaces the feed rows. */
+  get isFormOpen(): boolean {
+    return !!this._editSchedule;
+  }
+
+  get isFormChanged(): boolean {
+    return this._editSchedule !== this._originalEntry;
+  }
+
+  get formTitle(): string {
+    const action = this._editSchedule?.key === null ? "add" : "edit";
+    return localize(`editor.field.${action}`) ?? "";
+  }
+
+  private get _isFormInCard(): boolean {
+    return this.isFormOpen && !this._isFormInDialog;
+  }
+
+  private _openForm(entry: EditScheduleEntry) {
+    this._isFormInDialog =
+      this._config.edit_form === "dialog" && canShowEntryDialog();
+    this._editSchedule = this._originalEntry = entry;
+    if (this._isFormInDialog) {
+      showEntryDialog(this);
+    } else {
+      this._rememberList();
+    }
+  }
+
+  /** The form in the card replaces the feed rows. */
   private _rememberList() {
     this._listHeight =
       this.renderRoot.querySelector<HTMLElement>(".card-content")
@@ -258,7 +297,7 @@ class DispenserScheduleCard extends LitElement {
     const height = this._scroller?.clientHeight ?? 0;
     if (height === this._scrollerHeight) return;
     this._scrollerHeight = height;
-    if (!this._editSchedule && this._followsCurrentRow) {
+    if (!this._isFormInCard && this._followsCurrentRow) {
       this._scrollToCurrentRow(true);
     }
   });
@@ -272,8 +311,8 @@ class DispenserScheduleCard extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (!this._scroller) return;
-    const formWasOpen = !!changed.get("_editSchedule");
-    if (this._editSchedule) {
+    const formWasOpen = !!changed.get("_editSchedule") && !this._isFormInDialog;
+    if (this._isFormInCard) {
       if (changed.has("_editSchedule") && !formWasOpen) {
         this._scroller.scrollTop = 0;
       }
@@ -285,8 +324,7 @@ class DispenserScheduleCard extends LitElement {
   }
 
   handleEditEntry(entry: ScheduleEntry) {
-    this._rememberList();
-    this._editSchedule = {
+    this._openForm({
       key: entry.key,
       hour: entry.hour,
       minute: entry.minute,
@@ -294,12 +332,11 @@ class DispenserScheduleCard extends LitElement {
       label: entry.label ?? "",
       weekdays: entry.weekdays ? [...entry.weekdays] : undefined,
       callSound: entry.callSound,
-    };
+    });
   }
 
   handleAddEntry() {
-    this._rememberList();
-    this._editSchedule = this._device.getNewEntryDefaults();
+    this._openForm(this._device.getNewEntryDefaults());
   }
 
   handleRemoveEntry(entry: ScheduleEntry) {
@@ -337,6 +374,7 @@ class DispenserScheduleCard extends LitElement {
 
   async handleSaveEntry() {
     const entry = this._editSchedule;
+    const form = this._originalEntry;
     if (!entry) return;
     const caps = this._device.capabilities;
     if (caps.hasEntryLabel !== false) {
@@ -358,7 +396,8 @@ class DispenserScheduleCard extends LitElement {
       } else {
         await this._device.editEntry(normalizedEntry);
       }
-      this._editSchedule = null;
+      // The dialog can be closed, and another one opened, before this is saved.
+      if (this._originalEntry === form) this._editSchedule = null;
     } finally {
       this._isSaving = false;
     }
@@ -1008,26 +1047,141 @@ class DispenserScheduleCard extends LitElement {
     })}`;
   }
 
-  renderFormButtons(entry: EditScheduleEntry) {
+  renderFormButtons() {
+    const entry = this._editSchedule;
+    const inDialog = this._isFormInDialog;
+    const buttons = html`
+      <ha-button
+        slot=${inDialog ? "secondaryAction" : nothing}
+        appearance=${inDialog ? "plain" : nothing}
+        @click=${this.handleCancel}
+        class="cancel-button"
+        ?disabled=${this._isSaving}
+      >
+        ${localize("ui.cancel")}
+      </ha-button>
+      <ha-button
+        slot=${inDialog ? "primaryAction" : nothing}
+        @click=${this.handleSaveEntry}
+        class="save-button"
+        ?disabled=${this._isSaving || !entry || this.isSaveDisabled(entry)}
+      >
+        ${this._isSaving
+          ? html`<ha-spinner size="tiny"></ha-spinner>`
+          : localize("ui.save")}
+      </ha-button>
+    `;
+    return inDialog
+      ? html`<ha-dialog-footer slot="footer">${buttons}</ha-dialog-footer>`
+      : html`<ha-control-button-group>${buttons}</ha-control-button-group>`;
+  }
+
+  renderFormFields() {
+    const entry = this._editSchedule;
+    if (!entry) return nothing;
+    const fields = this._device.entryFields;
+    const caps = this._device.capabilities;
+    const timeFieldLabel = localize("ui.time") ?? "Time";
+    const repeatFieldLabel = localize("ui.repeat") ?? "Repeat";
+    const entryLabelFieldLabel = localize("entry_field.label") ?? "Label";
+    const callSoundFieldLabel = localize("ui.call_sound") ?? "Mealtime sound";
+    const showCallSoundRow =
+      caps.callSound !== false && caps.callSound.mode === "on_off";
+    const labelConstraints =
+      caps.hasEntryLabel !== false ? caps.hasEntryLabel : null;
+
     return html`
-      <ha-control-button-group>
-        <ha-button
-          @click=${this.handleCancel}
-          class="cancel-button"
-          ?disabled=${this._isSaving}
-        >
-          ${localize("ui.cancel")}
-        </ha-button>
-        <ha-button
-          @click=${this.handleSaveEntry}
-          class="save-button"
-          ?disabled=${this._isSaving || this.isSaveDisabled(entry)}
-        >
-          ${this._isSaving
-            ? html`<ha-spinner size="tiny"></ha-spinner>`
-            : localize("ui.save")}
-        </ha-button>
-      </ha-control-button-group>
+      <div class="edit-field">
+        <label class="edit-field-label">${timeFieldLabel}</label>
+        <ha-time-input
+          aria-label=${timeFieldLabel}
+          .value=${`${entry.hour}:${entry.minute.toString().padStart(2, "0")}`}
+          .locale=${this._hass.locale}
+          @value-changed=${this.handleTimeChanged}
+        ></ha-time-input>
+      </div>
+      ${labelConstraints
+        ? html`<div class="edit-field">
+            <label class="edit-field-label">${entryLabelFieldLabel}</label>
+            <ha-input
+              .accessibleLabel=${entryLabelFieldLabel}
+              .value=${entry.label ?? ""}
+              .required=${labelConstraints.required ?? false}
+              .minlength=${labelConstraints.minLength}
+              .maxlength=${labelConstraints.maxLength}
+              .pattern=${labelConstraints.pattern}
+              @input=${this.handleEntryLabelInput}
+              ${ref(this._onEntryLabelInputRef)}
+            ></ha-input>
+          </div>`
+        : nothing}
+      ${fields.map((field, fieldIndex) => {
+        const label = this.resolveFieldLabel(field, fieldIndex);
+        const value = this.getEntryFieldValue(entry, fieldIndex);
+
+        if (field.role === EntryFieldRole.POSITION) {
+          const options = Array.from(
+            {
+              length: field.config.max - field.config.min + 1,
+            },
+            (_v, optionIndex) => field.config.min + optionIndex
+          );
+          return html`<div class="edit-field">
+            <label class="edit-field-label">${label}</label>
+            <ha-dropdown
+              placement="bottom"
+              @wa-select=${(ev: CustomEvent) =>
+                this.handlePositionChanged(ev, fieldIndex)}
+            >
+              <ha-picker-field
+                slot="trigger"
+                .value=${String(value)}
+                .placeholder=${label}
+                aria-label=${label}
+                hide-clear-icon
+              ></ha-picker-field>
+              ${options.map(
+                (option) =>
+                  html`<ha-dropdown-item .value=${String(option)}>
+                    ${option}
+                  </ha-dropdown-item>`
+              )}
+            </ha-dropdown>
+          </div>`;
+        }
+
+        return html`<div class="edit-field">
+          <label class="edit-field-label">${label}</label>
+          <ha-input
+            .accessibleLabel=${label}
+            .value=${String(value)}
+            type="number"
+            without-spin-buttons
+            max=${String(field.config.max)}
+            min=${String(field.config.min)}
+            step=${String(field.config.step)}
+            @keyup=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
+            @input=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
+          ></ha-input>
+        </div>`;
+      })}
+      ${this._device.capabilities.weeklySchedule
+        ? html`<div class="edit-field">
+            <label class="edit-field-label">${repeatFieldLabel}</label>
+            ${this.renderWeekdaySelect(entry)}
+          </div>`
+        : nothing}
+      ${showCallSoundRow
+        ? html`<div class="edit-field edit-field--entity-row">
+            <span class="edit-field-inline-label">${callSoundFieldLabel}</span>
+            <ha-switch
+              .accessibleLabel=${callSoundFieldLabel}
+              aria-label=${callSoundFieldLabel}
+              .checked=${entry.callSound ?? false}
+              @change=${this.handleCallSoundChanged}
+            ></ha-switch>
+          </div>`
+        : nothing}
     `;
   }
 
@@ -1045,115 +1199,7 @@ class DispenserScheduleCard extends LitElement {
       }
     }
 
-    if (this._editSchedule) {
-      const entry = this._editSchedule;
-      const fields = this._device.entryFields;
-      const caps = this._device.capabilities;
-      const timeFieldLabel = localize("ui.time") ?? "Time";
-      const repeatFieldLabel = localize("ui.repeat") ?? "Repeat";
-      const entryLabelFieldLabel = localize("entry_field.label") ?? "Label";
-      const callSoundFieldLabel = localize("ui.call_sound") ?? "Mealtine sound";
-      const showCallSoundRow =
-        caps.callSound !== false && caps.callSound.mode === "on_off";
-      const labelConstraints =
-        caps.hasEntryLabel !== false ? caps.hasEntryLabel : null;
-
-      return html`
-        <div class="edit-field">
-          <label class="edit-field-label">${timeFieldLabel}</label>
-          <ha-time-input
-            aria-label=${timeFieldLabel}
-            .value=${`${entry.hour}:${entry.minute.toString().padStart(2, "0")}`}
-            .locale=${this._hass.locale}
-            @value-changed=${this.handleTimeChanged}
-          ></ha-time-input>
-        </div>
-        ${labelConstraints
-          ? html`<div class="edit-field">
-              <label class="edit-field-label">${entryLabelFieldLabel}</label>
-              <ha-input
-                .accessibleLabel=${entryLabelFieldLabel}
-                .value=${entry.label ?? ""}
-                .required=${labelConstraints.required ?? false}
-                .minlength=${labelConstraints.minLength}
-                .maxlength=${labelConstraints.maxLength}
-                .pattern=${labelConstraints.pattern}
-                @input=${this.handleEntryLabelInput}
-                ${ref(this._onEntryLabelInputRef)}
-              ></ha-input>
-            </div>`
-          : nothing}
-        ${fields.map((field, fieldIndex) => {
-          const label = this.resolveFieldLabel(field, fieldIndex);
-          const value = this.getEntryFieldValue(entry, fieldIndex);
-
-          if (field.role === EntryFieldRole.POSITION) {
-            const options = Array.from(
-              {
-                length: field.config.max - field.config.min + 1,
-              },
-              (_v, optionIndex) => field.config.min + optionIndex
-            );
-            return html`<div class="edit-field">
-              <label class="edit-field-label">${label}</label>
-              <ha-dropdown
-                placement="bottom"
-                @wa-select=${(ev: CustomEvent) =>
-                  this.handlePositionChanged(ev, fieldIndex)}
-              >
-                <ha-picker-field
-                  slot="trigger"
-                  .value=${String(value)}
-                  .placeholder=${label}
-                  aria-label=${label}
-                  hide-clear-icon
-                ></ha-picker-field>
-                ${options.map(
-                  (option) =>
-                    html`<ha-dropdown-item .value=${String(option)}>
-                      ${option}
-                    </ha-dropdown-item>`
-                )}
-              </ha-dropdown>
-            </div>`;
-          }
-
-          return html`<div class="edit-field">
-            <label class="edit-field-label">${label}</label>
-            <ha-input
-              .accessibleLabel=${label}
-              .value=${String(value)}
-              type="number"
-              without-spin-buttons
-              max=${String(field.config.max)}
-              min=${String(field.config.min)}
-              step=${String(field.config.step)}
-              @keyup=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
-              @input=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
-            ></ha-input>
-          </div>`;
-        })}
-        ${this._device.capabilities.weeklySchedule
-          ? html`<div class="edit-field">
-              <label class="edit-field-label">${repeatFieldLabel}</label>
-              ${this.renderWeekdaySelect(entry)}
-            </div>`
-          : nothing}
-        ${showCallSoundRow
-          ? html`<div class="edit-field edit-field--entity-row">
-              <span class="edit-field-inline-label"
-                >${callSoundFieldLabel}</span
-              >
-              <ha-switch
-                .accessibleLabel=${callSoundFieldLabel}
-                aria-label=${callSoundFieldLabel}
-                .checked=${entry.callSound ?? false}
-                @change=${this.handleCallSoundChanged}
-              ></ha-switch>
-            </div>`
-          : nothing}
-      `;
-    }
+    if (this._isFormInCard) return this.renderFormFields();
 
     const listRows = this.getDisplayedScheduleRows();
     if (listRows.length === 0) {
@@ -1199,14 +1245,14 @@ class DispenserScheduleCard extends LitElement {
         <div
           class="card-content"
           style=${styleMap({
-            "min-height": this._editSchedule
+            "min-height": this._isFormInCard
               ? `${this._listHeight}px`
               : undefined,
           })}
         >
           ${this.renderConfigErrors()}
-          ${this._editSchedule
-            ? this.renderFormButtons(this._editSchedule)
+          ${this._isFormInCard
+            ? this.renderFormButtons()
             : this._showHeader
               ? this.renderHeader()
               : nothing}
@@ -1219,7 +1265,7 @@ class DispenserScheduleCard extends LitElement {
   }
 
   getCardSize(): number {
-    const rows = this._editSchedule
+    const rows = this._isFormInCard
       ? this._schedules.length
       : this.getDisplayedScheduleRows().length;
     return (this._showHeader ? 1 : 0) + rows;
@@ -1256,6 +1302,10 @@ class DispenserScheduleCard extends LitElement {
       editable !== "toggle"
     ) {
       throw new Error(`Invalid editable option: ${editable}`);
+    }
+    const { edit_form = "card" } = config;
+    if (edit_form !== "card" && edit_form !== "dialog") {
+      throw new Error(`Invalid edit_form option: ${edit_form}`);
     }
 
     // Discovery (PetKit, PetLibro) needs hass, and Lovelace calls setConfig

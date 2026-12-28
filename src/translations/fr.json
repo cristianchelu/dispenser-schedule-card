@@ -83,6 +83,7 @@
       "status_map": "Correspondance des statuts (code -> statut)",
       "show_header": "Afficher l'en-tête",
       "editable": "Modification",
+      "edit_form": "Formulaire de modification",
       "unit": "Unité",
       "conversion_factor": "Facteur de conversion",
       "approximate": "Approximatif (~)",
@@ -94,6 +95,10 @@
       "always": "Toujours",
       "toggle": "Basculer",
       "never": "Jamais"
+    },
+    "edit_form": {
+      "card": "Dans la carte",
+      "dialog": "Boîte de dialogue"
     },
     "plural": {
       "zero": "Zéro",

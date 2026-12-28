@@ -82,6 +82,7 @@
       "status_map": "Durum eşlemesi (kod -> durum)",
       "show_header": "Başlığı göster",
       "editable": "Düzenleme",
+      "edit_form": "Düzenleme formu",
       "unit": "Birim",
       "conversion_factor": "Dönüşüm katsayısı",
       "approximate": "Yaklaşık (~)",
@@ -93,6 +94,10 @@
       "always": "Her zaman",
       "toggle": "Aç/kapat",
       "never": "Asla"
+    },
+    "edit_form": {
+      "card": "Kartta",
+      "dialog": "İletişim kutusu"
     },
     "plural": {
       "zero": "Sıfır",

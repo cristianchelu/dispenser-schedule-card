@@ -217,19 +217,32 @@ export class DispenserScheduleCardEditor extends LitElement {
           },
         },
       },
+      {
+        name: "edit_form",
+        required: true,
+        selector: {
+          button_toggle: {
+            options: (["card", "dialog"] as const).map((value) => ({
+              value,
+              label: t(`edit_form.${value}`),
+            })),
+          },
+        },
+      },
     ];
   }
 
   private _generalChanged(ev: CustomEvent) {
     const config = this._config;
     if (!config) return;
-    const { editable, show_header } = ev.detail.value;
+    const { editable, edit_form, show_header } = ev.detail.value;
     this._emit(
       compact({
         ...config,
-        // `toggle` is the default; don't write it unless it was already there.
+        // Don't write the defaults, unless `toggle` was already there.
         editable:
           editable === "toggle" && !config.editable ? undefined : editable,
+        edit_form: edit_form === "dialog" ? edit_form : undefined,
         show_header: show_header === false ? false : undefined,
       })
     );
@@ -518,6 +531,7 @@ export class DispenserScheduleCardEditor extends LitElement {
           .data=${{
             show_header: this._config.show_header !== false,
             editable: this._config.editable ?? "toggle",
+            edit_form: this._config.edit_form ?? "card",
           }}
           .schema=${this._generalSchema()}
           .computeLabel=${this._computeLabel}

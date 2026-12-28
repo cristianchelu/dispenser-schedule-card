@@ -82,6 +82,7 @@
       "status_map": "Status map (code -> status)",
       "show_header": "Show header",
       "editable": "Editing",
+      "edit_form": "Edit form",
       "unit": "Unit",
       "conversion_factor": "Conversion factor",
       "approximate": "Approximate (~)",
@@ -93,6 +94,10 @@
       "always": "Always",
       "toggle": "Toggle",
       "never": "Never"
+    },
+    "edit_form": {
+      "card": "In card",
+      "dialog": "Dialog"
     },
     "plural": {
       "zero": "Zero",

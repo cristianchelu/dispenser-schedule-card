@@ -82,6 +82,7 @@
       "status_map": "Mapa de estados (código -> estado)",
       "show_header": "Mostrar encabezado",
       "editable": "Edición",
+      "edit_form": "Formulario de edición",
       "unit": "Unidad",
       "conversion_factor": "Factor de conversión",
       "approximate": "Aproximado (~)",
@@ -93,6 +94,10 @@
       "always": "Siempre",
       "toggle": "Alternar",
       "never": "Nunca"
+    },
+    "edit_form": {
+      "card": "En la tarjeta",
+      "dialog": "Diálogo"
     },
     "plural": {
       "zero": "Cero",

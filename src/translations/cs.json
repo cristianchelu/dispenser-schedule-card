@@ -84,6 +84,7 @@
       "status_map": "Mapa stavů (kód -> stav)",
       "show_header": "Zobrazit záhlaví",
       "editable": "Úpravy",
+      "edit_form": "Formulář úprav",
       "unit": "Jednotka",
       "conversion_factor": "Převodní koeficient",
       "approximate": "Přibližně (~)",
@@ -95,6 +96,10 @@
       "always": "Vždy",
       "toggle": "Přepínatelné",
       "never": "Nikdy"
+    },
+    "edit_form": {
+      "card": "V kartě",
+      "dialog": "Dialog"
     },
     "plural": {
       "zero": "Nula",

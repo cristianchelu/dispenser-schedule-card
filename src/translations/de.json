@@ -82,6 +82,7 @@
       "status_map": "Statuszuordnung (Code -> Status)",
       "show_header": "Kopfzeile anzeigen",
       "editable": "Bearbeitung",
+      "edit_form": "Bearbeitungsformular",
       "unit": "Einheit",
       "conversion_factor": "Umrechnungsfaktor",
       "approximate": "Ungefähr (~)",
@@ -93,6 +94,10 @@
       "always": "Immer",
       "toggle": "Umschalten",
       "never": "Nie"
+    },
+    "edit_form": {
+      "card": "In der Karte",
+      "dialog": "Dialog"
     },
     "plural": {
       "zero": "Null",

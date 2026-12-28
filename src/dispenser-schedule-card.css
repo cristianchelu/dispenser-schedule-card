@@ -129,61 +129,6 @@ ha-card {
   margin-block: -4px;
 }
 
-ha-time-input {
-  --ha-icon-display: flex;
-}
-
-.edit-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/**
- * Inline label + control (entity-row / HTML checkbox pattern), not label-over-field.
- */
-.edit-field--entity-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 48px;
-  padding: 8px 0;
-  box-sizing: border-box;
-}
-
-.edit-field-inline-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: var(--primary-text-color);
-  font-size: var(--ha-font-size-m, 14px);
-  line-height: 1.4;
-}
-
-.edit-field--entity-row ha-switch {
-  flex-shrink: 0;
-}
-
-.edit-field-label {
-  color: var(--secondary-text-color);
-  font-size: var(--ha-font-size-s, 12px);
-  line-height: var(--ha-line-height-condensed, 16px);
-}
-
-.weekday-select {
-  display: block;
-}
-
-.weekday-select ha-dropdown-item {
-  min-width: 100%;
-}
-
-.weekday-select::part(menu) {
-  width: var(--weekday-dropdown-width);
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
 .dispenser-entity-row {
   position: relative;
   display: flex;
@@ -396,10 +341,6 @@ ha-time-input {
   color: var(--primary-color);
 }
 
-ha-input {
-  padding-bottom: 0;
-}
-
 .add-entry {
   margin-top: -8px;
   margin-bottom: -8px;
@@ -411,10 +352,4 @@ ha-input {
 
 .empty-row {
   --state-icon-color: var(--disabled-text-color);
-}
-
-.save-button ha-spinner {
-  --ha-spinner-indicator-color: currentColor;
-  display: inline-flex;
-  vertical-align: middle;
 }
