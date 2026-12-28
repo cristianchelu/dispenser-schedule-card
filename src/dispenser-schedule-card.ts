@@ -14,12 +14,13 @@ import {
   ScheduleEntry,
   EditScheduleEntry,
 } from "./types/common";
-import type { TemplateResult } from "lit";
+import type { PropertyValues, TemplateResult } from "lit";
 import {
   Weekday,
   formatWeekday,
   formatWeekdays,
   getFirstWeekdayOfLocale,
+  getMinutesOfDay,
   weekdaysInLocaleOrder,
 } from "./types/weekday";
 import {
@@ -96,6 +97,12 @@ class DispenserScheduleCard extends LitElement {
 
   /** Height of the feed rows the edit form replaced, in px. */
   private _listHeight = 0;
+  private _listScrollTop = 0;
+
+  /** Holds the feed rows, or the form's fields. */
+  private _scroller: HTMLElement | null = null;
+  /** The row last scrolled to; see `_currentRowIndex`. */
+  private _currentRowKey: string | undefined;
 
   private _entryLabelInputEl: ConstraintValidatableElement | null = null;
 
@@ -183,6 +190,74 @@ class DispenserScheduleCard extends LitElement {
     this._listHeight =
       this.renderRoot.querySelector<HTMLElement>(".card-content")
         ?.offsetHeight ?? 0;
+    this._listScrollTop = this._scroller?.scrollTop ?? 0;
+  }
+
+  /** The row being dispensed, or else the last one before those to come. */
+  private _currentRowIndex(rows: ScheduleEntry[]): number {
+    const withStatus = (status: EntryStatus) =>
+      rows.findIndex((row) => this._device.getDisplayStatus(row) === status);
+    const dispensing = withStatus(EntryStatus.DISPENSING);
+    if (dispensing !== -1) return dispensing;
+    let next = withStatus(EntryStatus.PENDING);
+    if (next === -1) {
+      // Not every device reports what has run, so go by the clock.
+      const now = getMinutesOfDay(this._hass.config.time_zone);
+      next = rows.findIndex((row) => row.hour * 60 + row.minute >= now);
+    }
+    return next === -1 ? rows.length - 1 : Math.max(next - 1, 0);
+  }
+
+  /**
+   * Put the split between the current row and the next in the middle, if the
+   * current row changed or `force` is set.
+   */
+  private _scrollToCurrentRow(force = false) {
+    const rows = this.getDisplayedScheduleRows();
+    const index = this._currentRowIndex(rows);
+    const key = rows[index]?.key;
+    if (!force && key === this._currentRowKey) return;
+    this._currentRowKey = key;
+    const scroller = this._scroller;
+    // Hidden cards have no height. The resize observer comes back to them.
+    if (!scroller?.clientHeight) return;
+    const rowElements = scroller.querySelectorAll<HTMLElement>(
+      ".dispenser-entity-row"
+    );
+    const [first, second] = rowElements;
+    if (!second) return;
+    const visibleRows =
+      (scroller.clientHeight - first.offsetTop) /
+      (second.offsetTop - first.offsetTop);
+    // Start at a whole row. An odd one out goes to what already happened.
+    const rowsBefore = Math.max(Math.round(visibleRows / 2), 1);
+    const top = index + 1 - rowsBefore;
+    scroller.scrollTop =
+      rowElements[Math.max(top, 0)].offsetTop - first.offsetTop;
+  }
+
+  private _resizeObserver = new ResizeObserver(() => {
+    if (!this._editSchedule && !this._isEditing) this._scrollToCurrentRow(true);
+  });
+
+  private _onScrollerRef = (el: Element | undefined) => {
+    this._resizeObserver.disconnect();
+    this._scroller = (el as HTMLElement | undefined) ?? null;
+    if (this._scroller) this._resizeObserver.observe(this._scroller);
+  };
+
+  protected updated(changed: PropertyValues) {
+    if (!this._scroller) return;
+    const formWasOpen = !!changed.get("_editSchedule");
+    if (this._editSchedule) {
+      if (changed.has("_editSchedule") && !formWasOpen) {
+        this._scroller.scrollTop = 0;
+      }
+    } else if (formWasOpen) {
+      this._scroller.scrollTop = this._listScrollTop;
+    } else if (!this._isEditing || this._currentRowKey === undefined) {
+      this._scrollToCurrentRow(changed.has("_isEditing"));
+    }
   }
 
   handleEditEntry(entry: ScheduleEntry) {
@@ -897,6 +972,29 @@ class DispenserScheduleCard extends LitElement {
     })}`;
   }
 
+  renderFormButtons(entry: EditScheduleEntry) {
+    return html`
+      <ha-control-button-group>
+        <ha-button
+          @click=${this.handleCancel}
+          class="cancel-button"
+          ?disabled=${this._isSaving}
+        >
+          ${localize("ui.cancel")}
+        </ha-button>
+        <ha-button
+          @click=${this.handleSaveEntry}
+          class="save-button"
+          ?disabled=${this._isSaving || this.isSaveDisabled(entry)}
+        >
+          ${this._isSaving
+            ? html`<ha-spinner size="tiny"></ha-spinner>`
+            : localize("ui.save")}
+        </ha-button>
+      </ha-control-button-group>
+    `;
+  }
+
   renderContent() {
     const primaryEntityId = this.getPrimaryEntityId();
 
@@ -925,24 +1023,6 @@ class DispenserScheduleCard extends LitElement {
         caps.hasEntryLabel !== false ? caps.hasEntryLabel : null;
 
       return html`
-        <ha-control-button-group>
-          <ha-button
-            @click=${this.handleCancel}
-            class="cancel-button"
-            ?disabled=${this._isSaving}
-          >
-            ${localize("ui.cancel")}
-          </ha-button>
-          <ha-button
-            @click=${this.handleSaveEntry}
-            class="save-button"
-            ?disabled=${this._isSaving || this.isSaveDisabled(entry)}
-          >
-            ${this._isSaving
-              ? html`<ha-spinner size="tiny"></ha-spinner>`
-              : localize("ui.save")}
-          </ha-button>
-        </ha-control-button-group>
         <div class="edit-field">
           <label class="edit-field-label">${timeFieldLabel}</label>
           <ha-time-input
@@ -1084,8 +1164,12 @@ class DispenserScheduleCard extends LitElement {
           })}
         >
           ${this.renderConfigErrors()}
-          ${this._editSchedule ? nothing : this.renderSwitch()}
-          ${this.renderContent()}
+          ${this._editSchedule
+            ? this.renderFormButtons(this._editSchedule)
+            : this.renderSwitch()}
+          <div class="scroller" ${ref(this._onScrollerRef)}>
+            ${this.renderContent()}
+          </div>
         </div>
       </ha-card>
     `;

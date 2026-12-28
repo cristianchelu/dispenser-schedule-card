@@ -2,13 +2,58 @@
   --timeline-width: 1.25pt;
   --gap-size: var(--entities-card-row-gap, var(--card-row-gap, 8px));
   --timeline-inset: 4px;
+  --card-padding: var(--ha-space-4, 16px);
 }
 
+/* Fill a fixed-height slot and scroll the rows inside it. */
+ha-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A container, so rows can be sized to it. */
 .card-content {
   display: flex;
   flex-direction: column;
   gap: var(--gap-size);
   box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+/* The header and form buttons stay put, above the scroller's overlap. */
+.card-content > :not(.scroller) {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* Reaches into the gap and the card's padding, so the timeline runs up to the
+   header and rows aren't cut off short of the card's edge. */
+.scroller {
+  --overlap: calc(var(--gap-size) + var(--timeline-inset));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-size);
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(-1 * var(--overlap)) calc(-1 * var(--card-padding))
+    calc(-1 * var(--card-padding));
+  padding: var(--overlap) var(--card-padding) var(--card-padding);
+  padding-inline-end: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-color) transparent;
+}
+
+/* As wide as the header, with or without a scrollbar in the card's padding. */
+.scroller > * {
+  flex-shrink: 0;
+  width: 100cqi;
 }
 
 .edit-button {
@@ -95,7 +140,6 @@ ha-time-input {
   gap: 16px;
   min-height: 48px;
   padding: 8px 0;
-  width: 100%;
   box-sizing: border-box;
 }
 
@@ -266,7 +310,7 @@ ha-time-input {
   opacity: 0.2;
 }
 
-.dispenser-entity-row.timeline:first-child::before {
+.dispenser-entity-row.header-row::before {
   display: none;
 }
 
