@@ -21,6 +21,7 @@ other clients (**consumers**).
 - [Actions](#actions)
 - [Complete example](#complete-example)
 - [Provider checklist](#provider-checklist)
+- [Consumer checklist](#consumer-checklist)
 
 ## How it works
 
@@ -258,9 +259,13 @@ assumed to run every day.
 - `weekdays` is left out when the meal runs every day, and always when `weekly`
   is `false`. In the second case, keep whatever days the feeder already has.
 - An empty `weekdays` list means no day, which is not the same as leaving it
-  out. It is only sent with `{"allow_never": true}`.
+  out. It is only sent with `{"allow_never": true}`. Without that, reject it:
+  never treat it as every day.
 - `label` is always sent, and is an empty string when there is no name.
 - `call_sound` is only sent with the `call_sound` capability.
+- `edit` replaces the whole row. A consumer must also send back what it doesn't
+  show, such as the `label`, the `weekdays` or the second compartment's amount.
+  Otherwise, changing the amount of a Monday meal could make it run every day.
 - On `edit`, `key` is the row's key **before** the change. If you build keys
   from the time, the row gets a new key afterwards.
 
@@ -281,6 +286,19 @@ it also has `enabled`. Also expect that:
 
 If `enable` or `disable` is missing, switching a row on or off also uses `set`.
 `skip_today` and `unskip_today` have no fallback.
+
+### Several changes at once
+
+A consumer that saves several changes together should send one `set` if the
+provider has it. Separate calls can fail halfway, or be rejected when one meal
+moves to a time that another is about to leave.
+
+Without `set`, make one call at a time and wait for each to finish. Send
+`remove` calls first, and expect a row's `key` to change after an `edit`.
+
+Providers must apply each call on top of the previous one, even if the entity
+hasn't updated in between. Starting from an old copy of the schedule silently
+undoes the previous change.
 
 ### Pausing the schedule
 
@@ -430,4 +448,19 @@ Breakfast runs every day, so its `weekdays` are left out.
 - [ ] Services treat missing `weekdays` as every day, or keep the feeder's
       current days if `weekly` is `false`.
 - [ ] Services validate their input and raise an error on failure.
+- [ ] Calls made back to back all take effect.
+- [ ] An empty `weekdays` list is rejected without `allow_never`.
 - [ ] The entity updates right after a successful call.
+
+## Consumer checklist
+
+- [ ] Nothing can be changed while `schedule` is `null`.
+- [ ] `edit` and `set` send back the fields you don't show.
+- [ ] `set` includes the read-only rows, and only the keys listed in this page.
+- [ ] With two compartments, both amounts are always sent.
+- [ ] If `labels.required` is set and you have no name field, you create a name
+      that follows the `labels` rules.
+- [ ] At least one weekday is required, unless `allow_never` is set.
+- [ ] Controls the feeder doesn't support are hidden, such as the on/off switch
+      without `entry_toggle`.
+- [ ] Amounts use `amount.unit`, without assuming they are portions.
