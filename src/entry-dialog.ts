@@ -59,6 +59,10 @@ class EntryDialog extends LitElement implements ReactiveController {
   static styles = [
     unsafeCSS(EntryFormStyles),
     css`
+      /* Wide enough for a time with AM/PM and an amount next to it. */
+      ha-adaptive-dialog {
+        --ha-dialog-width-sm: 350px;
+      }
       .fields {
         display: flex;
         flex-direction: column;

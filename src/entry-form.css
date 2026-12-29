@@ -8,6 +8,33 @@ ha-time-input {
   gap: 4px;
 }
 
+/* The time, and next to it the amounts if all of them fit. */
+.edit-row,
+.edit-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gap-size, var(--ha-space-4, 16px)) var(--ha-space-4, 16px);
+}
+
+.edit-row > * {
+  min-width: 0;
+}
+
+.edit-amounts {
+  --field-width: 80px;
+  flex: 1 1
+    calc(
+      var(--fields) * var(--field-width) + (var(--fields) - 1) *
+        var(--ha-space-4, 16px)
+    );
+}
+
+.edit-amounts .edit-field {
+  flex: 1 1 var(--field-width);
+  min-width: 0;
+}
+
 /**
  * Inline label + control (entity-row / HTML checkbox pattern), not label-over-field.
  */

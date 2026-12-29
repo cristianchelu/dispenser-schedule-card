@@ -1160,14 +1160,68 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
       caps.hasEntryLabel !== false ? caps.hasEntryLabel : null;
 
     return html`
-      <div class="edit-field">
-        <label class="edit-field-label">${timeFieldLabel}</label>
-        <ha-time-input
-          aria-label=${timeFieldLabel}
-          .value=${`${entry.hour}:${entry.minute.toString().padStart(2, "0")}`}
-          .locale=${this._hass.locale}
-          @value-changed=${this.handleTimeChanged}
-        ></ha-time-input>
+      <div class="edit-row">
+        <div class="edit-field">
+          <label class="edit-field-label">${timeFieldLabel}</label>
+          <ha-time-input
+            aria-label=${timeFieldLabel}
+            .value=${`${entry.hour}:${entry.minute.toString().padStart(2, "0")}`}
+            .locale=${this._hass.locale}
+            @value-changed=${this.handleTimeChanged}
+          ></ha-time-input>
+        </div>
+        <div class="edit-amounts" style="--fields: ${fields.length}">
+          ${fields.map((field, fieldIndex) => {
+            const label = this.resolveFieldLabel(field, fieldIndex);
+            const value = this.getEntryFieldValue(entry, fieldIndex);
+
+            if (field.role === EntryFieldRole.POSITION) {
+              const options = Array.from(
+                {
+                  length: field.config.max - field.config.min + 1,
+                },
+                (_v, optionIndex) => field.config.min + optionIndex
+              );
+              return html`<div class="edit-field">
+                <label class="edit-field-label">${label}</label>
+                <ha-dropdown
+                  placement="bottom"
+                  @wa-select=${(ev: CustomEvent) =>
+                    this.handlePositionChanged(ev, fieldIndex)}
+                >
+                  <ha-picker-field
+                    slot="trigger"
+                    .value=${String(value)}
+                    .placeholder=${label}
+                    aria-label=${label}
+                    hide-clear-icon
+                  ></ha-picker-field>
+                  ${options.map(
+                    (option) =>
+                      html`<ha-dropdown-item .value=${String(option)}>
+                        ${option}
+                      </ha-dropdown-item>`
+                  )}
+                </ha-dropdown>
+              </div>`;
+            }
+
+            return html`<div class="edit-field">
+              <label class="edit-field-label">${label}</label>
+              <ha-input
+                .accessibleLabel=${label}
+                .value=${String(value)}
+                type="number"
+                without-spin-buttons
+                max=${String(field.config.max)}
+                min=${String(field.config.min)}
+                step=${String(field.config.step)}
+                @keyup=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
+                @input=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
+              ></ha-input>
+            </div>`;
+          })}
+        </div>
       </div>
       ${labelConstraints
         ? html`<div class="edit-field">
@@ -1184,56 +1238,6 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
             ></ha-input>
           </div>`
         : nothing}
-      ${fields.map((field, fieldIndex) => {
-        const label = this.resolveFieldLabel(field, fieldIndex);
-        const value = this.getEntryFieldValue(entry, fieldIndex);
-
-        if (field.role === EntryFieldRole.POSITION) {
-          const options = Array.from(
-            {
-              length: field.config.max - field.config.min + 1,
-            },
-            (_v, optionIndex) => field.config.min + optionIndex
-          );
-          return html`<div class="edit-field">
-            <label class="edit-field-label">${label}</label>
-            <ha-dropdown
-              placement="bottom"
-              @wa-select=${(ev: CustomEvent) =>
-                this.handlePositionChanged(ev, fieldIndex)}
-            >
-              <ha-picker-field
-                slot="trigger"
-                .value=${String(value)}
-                .placeholder=${label}
-                aria-label=${label}
-                hide-clear-icon
-              ></ha-picker-field>
-              ${options.map(
-                (option) =>
-                  html`<ha-dropdown-item .value=${String(option)}>
-                    ${option}
-                  </ha-dropdown-item>`
-              )}
-            </ha-dropdown>
-          </div>`;
-        }
-
-        return html`<div class="edit-field">
-          <label class="edit-field-label">${label}</label>
-          <ha-input
-            .accessibleLabel=${label}
-            .value=${String(value)}
-            type="number"
-            without-spin-buttons
-            max=${String(field.config.max)}
-            min=${String(field.config.min)}
-            step=${String(field.config.step)}
-            @keyup=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
-            @input=${(ev: Event) => this.handleAmountLive(ev, fieldIndex)}
-          ></ha-input>
-        </div>`;
-      })}
       ${this.renderWeekdayField(entry)}
       ${showCallSoundRow
         ? html`<div class="edit-field edit-field--entity-row">
