@@ -63,9 +63,13 @@ import EntryFormStyles from "./entry-form.css";
 
 import "./editor/dispenser-schedule-card-editor";
 import { detectDevice } from "./editor/devices";
+import { loadHaForm } from "./editor/ha-form";
 
 /** How long the feeder gets to follow its switch, as in HA's own toggles. */
 const TOGGLE_TIMEOUT_MS = 2000;
+
+/** Not promised to custom cards, so there has to be a way without it. */
+const canShowButtonGroup = () => !!customElements.get("wa-button-group");
 
 const pluralRules = memoize((language) => new Intl.PluralRules(language));
 
@@ -411,6 +415,22 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
     const helpers = await window.loadCardHelpers();
     helpers.createRowElement({ type: "time-entity" });
     this._isReady = true;
+    await this._loadButtonGroup();
+  }
+
+  /** The same for HA's button group, which its button_toggle selector uses. */
+  private async _loadButtonGroup() {
+    if (canShowButtonGroup()) return;
+    // Dashboards don't always have `ha-selector`; it comes with the form.
+    await loadHaForm();
+    const selector = Object.assign(
+      document.createElement("ha-selector") as LitElement,
+      { hass: this._hass, selector: { button_toggle: { options: [] } } }
+    );
+    selector.style.display = "none";
+    this.renderRoot.append(selector);
+    await selector.updateComplete;
+    selector.remove();
   }
 
   getDisplayedScheduleRows(): ScheduleEntry[] {
@@ -512,16 +532,11 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
   handleWeekdaySelect(ev: CustomEvent) {
     ev.preventDefault();
     const item = ev.detail?.item;
-    const editSchedule = this._editSchedule;
-    if (!item || !editSchedule) return;
-
-    const wd = Number(item.value) as Weekday;
-    const checked = item.action === "add";
-
-    this._editSchedule = {
-      ...editSchedule,
-      weekdays: toggleEditableWeekday(editSchedule.weekdays, wd, checked),
-    };
+    if (!item) return;
+    this.handleWeekdayClick(
+      Number(item.value) as Weekday,
+      item.action === "add"
+    );
   }
 
   handleWeekdayDropdownShow(ev: Event) {
@@ -533,8 +548,63 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
     );
   }
 
-  renderWeekdaySelect(entry: EditScheduleEntry) {
+  handleWeekdayClick(wd: Weekday, checked: boolean) {
+    const editSchedule = this._editSchedule;
+    if (!editSchedule) return;
+    this._editSchedule = {
+      ...editSchedule,
+      weekdays: toggleEditableWeekday(editSchedule.weekdays, wd, checked),
+    };
+  }
+
+  renderWeekdayField(entry: EditScheduleEntry) {
     if (!this._device.capabilities.weeklySchedule) return nothing;
+    const withButtons = canShowButtonGroup();
+    const repeatLabel = localize("ui.repeat") ?? "Repeat";
+    const summary = this.editWeekdaysSummary(entry);
+    let label = repeatLabel;
+    // The dropdown shows the summary itself.
+    if (withButtons && summary) {
+      // "Repeat · Never repeat" would say it twice.
+      label = isNeverRepeatWeekdays(entry.weekdays)
+        ? summary
+        : `${repeatLabel} · ${summary}`;
+    }
+    return html`<div class="edit-field">
+      <label class="edit-field-label">${label}</label>
+      ${withButtons
+        ? this.renderWeekdayButtons(entry, label)
+        : this.renderWeekdaySelect(entry)}
+    </div>`;
+  }
+
+  /** Like HA's `ha-button-toggle-group`, which only allows one choice. */
+  renderWeekdayButtons(entry: EditScheduleEntry, label: string) {
+    const lang = this._hass.locale.language;
+    const first = getFirstWeekdayOfLocale(this._hass.locale.first_weekday);
+    const selected = new Set(getEditableWeekdays(entry.weekdays));
+    return html`<wa-button-group
+      class="weekday-buttons"
+      childSelector="ha-button"
+      .label=${label}
+    >
+      ${weekdaysInLocaleOrder(first).map((wd) => {
+        const checked = selected.has(wd);
+        const name = formatWeekday(wd, lang, "long");
+        return html`<ha-button
+          .title=${name}
+          .appearance=${checked ? "accent" : "filled"}
+          .ariaPressed=${String(checked)}
+          @click=${() => this.handleWeekdayClick(wd, !checked)}
+        >
+          <span aria-hidden="true">${formatWeekday(wd, lang, "narrow")}</span>
+          <span class="visually-hidden">${name}</span>
+        </ha-button>`;
+      })}
+    </wa-button-group>`;
+  }
+
+  renderWeekdaySelect(entry: EditScheduleEntry) {
     const lang = this._hass.locale.language;
     const first = getFirstWeekdayOfLocale(this._hass.locale.first_weekday);
     const ordered = weekdaysInLocaleOrder(first);
@@ -1082,7 +1152,6 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
     const fields = this._device.entryFields;
     const caps = this._device.capabilities;
     const timeFieldLabel = localize("ui.time") ?? "Time";
-    const repeatFieldLabel = localize("ui.repeat") ?? "Repeat";
     const entryLabelFieldLabel = localize("entry_field.label") ?? "Label";
     const callSoundFieldLabel = localize("ui.call_sound") ?? "Mealtime sound";
     const showCallSoundRow =
@@ -1165,12 +1234,7 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
           ></ha-input>
         </div>`;
       })}
-      ${this._device.capabilities.weeklySchedule
-        ? html`<div class="edit-field">
-            <label class="edit-field-label">${repeatFieldLabel}</label>
-            ${this.renderWeekdaySelect(entry)}
-          </div>`
-        : nothing}
+      ${this.renderWeekdayField(entry)}
       ${showCallSoundRow
         ? html`<div class="edit-field edit-field--entity-row">
             <span class="edit-field-inline-label">${callSoundFieldLabel}</span>

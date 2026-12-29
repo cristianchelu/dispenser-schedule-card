@@ -53,6 +53,31 @@ ha-time-input {
   border-top-right-radius: 0;
 }
 
+.weekday-buttons,
+.weekday-buttons::part(base) {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+/* Seven have to fit next to each other in the narrowest card. */
+.weekday-buttons ha-button {
+  flex: 1;
+  min-width: 0;
+}
+
+.weekday-buttons ha-button::part(base) {
+  padding-inline: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 ha-input {
   padding-bottom: 0;
 }
