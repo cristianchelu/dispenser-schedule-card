@@ -11,7 +11,15 @@ const XIAOMI = {
   actions: { add: "script.add", edit: "script.edit" },
 };
 
-for (const state of ["unknown", "unavailable", ""]) {
+for (const state of [
+  "unknown",
+  "unavailable",
+  "",
+  "[]",
+  "1,12000301",
+  "[1,12000301",
+  "[1,120003]",
+]) {
   test(`Xiaomi 2 never writes over a schedule that reads "${state}"`, async () => {
     const hass = fakeHass({ "text.feeder": state });
     const device = createDevice(XIAOMI_2, hass);

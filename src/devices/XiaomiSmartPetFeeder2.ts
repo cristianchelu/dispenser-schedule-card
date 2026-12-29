@@ -13,6 +13,8 @@ import {
 const MAX_ENTRIES = 10;
 const ENTRY_REGEX =
   /^(?<hour>\d{2})(?<minute>\d{2})(?<amount>\d{2})(?<status>\d{2})$/;
+/** `[switch,entry,entry,...]`, e.g. `[1,08300501,18001000]`. */
+const STATE_REGEX = /^\[(?<globalToggle>[01])(?<entries>(,\d{8})*)\]$/;
 
 export interface XiaomiSmartPetFeeder2DeviceConfig {
   type: "xiaomi-smart-feeder-2";
@@ -51,14 +53,10 @@ interface FeederState {
 
 /** `null` until the feeder's schedule has been read, e.g. while `unknown`. */
 function parseRawValue(raw: string | undefined): FeederState | null {
-  const trimmed = raw?.trim() ?? "";
-  if (!/^(\[.*\]|[01](,.*)?)$/.test(trimmed)) return null;
-  const inner = trimmed.replace(/^\[/, "").replace(/\]$/, "");
-  const [first, ...rest] = inner.split(",");
-  return {
-    globalToggle: first === "0" ? "0" : "1",
-    entryTokens: rest.filter((token) => token.length > 0),
-  };
+  const match = raw?.trim().match(STATE_REGEX);
+  if (!match?.groups) return null;
+  const { globalToggle, entries } = match.groups;
+  return { globalToggle, entryTokens: entries.split(",").slice(1) };
 }
 
 function serialize(globalToggle: string, entryTokens: string[]): string {
