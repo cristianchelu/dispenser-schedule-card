@@ -17,12 +17,7 @@ import {
   isEntryStatus,
 } from "../types/common";
 import { HomeAssistant } from "../types/ha";
-import {
-  ALL_WEEKDAYS,
-  getMinutesOfDay,
-  sortWeekdays,
-  Weekday,
-} from "../types/weekday";
+import { ALL_WEEKDAYS, sortWeekdays, Weekday } from "../types/weekday";
 
 const DOMAIN_PRIORITY: Record<string, number> = {
   switch: 0,
@@ -471,10 +466,6 @@ export default class OpenPetBowlDevice<
   }
 
   /** A meal can only be skipped or restored before its time has come. */
-  private isStillToCome({ hour, minute }: ScheduleEntry): boolean {
-    return hour * 60 + minute > getMinutesOfDay(this.hass.config.time_zone);
-  }
-
   canSkipEntryForToday(entry: ScheduleEntry): boolean {
     if (!this.capabilities.hasTodaySkip) return false;
     return (

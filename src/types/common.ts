@@ -1,6 +1,6 @@
 import { type HAColor, HomeAssistant } from "./ha";
 import { appliesOnWeekday } from "./scheduleWeekdays";
-import { Weekday, getTodayWeekday } from "./weekday";
+import { Weekday, getMinutesOfDay, getTodayWeekday } from "./weekday";
 
 export { Weekday };
 
@@ -241,6 +241,11 @@ export abstract class Device<
     if (!this.capabilities.weeklySchedule) return true;
     const today = getTodayWeekday(this.hass.config.time_zone);
     return appliesOnWeekday(entry.weekdays, today);
+  }
+
+  /** Whether the entry's time today has not come yet in HA's time zone. */
+  isStillToCome({ hour, minute }: ScheduleEntry): boolean {
+    return hour * 60 + minute > getMinutesOfDay(this.hass.config.time_zone);
   }
 
   /** Whether the entry's own on/off control is on (devices with `hasEntryToggle`). */

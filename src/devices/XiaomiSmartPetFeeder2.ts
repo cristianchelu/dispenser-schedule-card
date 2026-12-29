@@ -31,9 +31,9 @@ function parseEntryToken(token: string): Omit<ScheduleEntry, "key"> | null {
   const hour = parseInt(m.groups.hour, 10);
   const minute = parseInt(m.groups.minute, 10);
   const value = parseInt(m.groups.amount, 10);
-  const statusCode = m.groups.status;
+  // At midnight the feeder sets every entry back to `01`, so `00` is a skip.
   const status =
-    statusCode === "01" ? EntryStatus.PENDING : EntryStatus.DISABLED;
+    m.groups.status === "00" ? EntryStatus.SKIPPED : EntryStatus.PENDING;
   return { hour, minute, values: [value], status };
 }
 
@@ -41,9 +41,9 @@ function encodeEntryToken(
   hour: number,
   minute: number,
   value: number,
-  enabled: boolean
+  skipped: boolean
 ): string {
-  return `${pad2(hour)}${pad2(minute)}${pad2(value)}${enabled ? "01" : "00"}`;
+  return `${pad2(hour)}${pad2(minute)}${pad2(value)}${skipped ? "00" : "01"}`;
 }
 
 interface FeederState {
@@ -80,14 +80,14 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
   get capabilities(): DeviceCapabilities {
     const canWrite = this.feederState !== null;
     return {
-      hasEntryToggle: canWrite,
+      hasEntryToggle: false,
       hasGlobalToggle: true,
       canAddEntries: canWrite,
       canRemoveEntries: canWrite,
       canEditEntries: canWrite,
       maxEntries: MAX_ENTRIES,
       weeklySchedule: false,
-      hasTodaySkip: false,
+      hasTodaySkip: canWrite,
       hasEntryLabel: false,
       callSound: false,
     };
@@ -137,10 +137,6 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
   getDisplayStatus(entry: ScheduleEntry): EntryStatus {
     const { status } = entry;
 
-    if (status === EntryStatus.DISABLED) {
-      return EntryStatus.DISABLED;
-    }
-
     if (status === EntryStatus.PENDING) {
       const globalToggle = this.getGlobalToggle();
       if (globalToggle?.state === false) {
@@ -163,7 +159,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     const { globalToggle, entryTokens } = this.requireFeederState();
     if (entryTokens.length >= MAX_ENTRIES) return;
     entryTokens.push(
-      encodeEntryToken(entry.hour, entry.minute, entry.values[0], true)
+      encodeEntryToken(entry.hour, entry.minute, entry.values[0], false)
     );
     await this.writeState(globalToggle, entryTokens);
   }
@@ -177,12 +173,12 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     if (idx >= entryTokens.length) return;
 
     const prev = parseEntryToken(entryTokens[idx]);
-    const enabled = prev?.status === EntryStatus.PENDING;
+    const skipped = prev?.status === EntryStatus.SKIPPED;
     entryTokens[idx] = encodeEntryToken(
       entry.hour,
       entry.minute,
       entry.values[0],
-      enabled
+      skipped
     );
     await this.writeState(globalToggle, entryTokens);
   }
@@ -197,21 +193,40 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     await this.writeState(globalToggle, entryTokens);
   }
 
-  async toggleEntry(entry: ScheduleEntry): Promise<void> {
+  /** The feeder can't keep an entry off, only skip it for today. */
+  async toggleEntry(): Promise<void> {}
+
+  /**
+   * Not offered while the main switch is off: the feeder then keeps its skips
+   * past midnight.
+   */
+  canSkipEntryForToday(entry: ScheduleEntry): boolean {
+    return (
+      entry.status === EntryStatus.PENDING &&
+      this.getGlobalToggle()?.state === true &&
+      this.isStillToCome(entry)
+    );
+  }
+
+  canUnskipEntryForToday(entry: ScheduleEntry): boolean {
+    return entry.status === EntryStatus.SKIPPED && this.isStillToCome(entry);
+  }
+
+  async setEntrySkipForToday(
+    entry: ScheduleEntry,
+    skip: boolean
+  ): Promise<void> {
     const idx = parseInt(entry.key, 10);
     if (Number.isNaN(idx) || idx < 0) return;
 
     const { globalToggle, entryTokens } = this.requireFeederState();
-    if (idx >= entryTokens.length) return;
-
-    const parsed = parseEntryToken(entryTokens[idx]);
+    const parsed = parseEntryToken(entryTokens[idx] ?? "");
     if (!parsed) return;
-    const enabled = parsed.status === EntryStatus.PENDING;
     entryTokens[idx] = encodeEntryToken(
       parsed.hour,
       parsed.minute,
       parsed.values[0],
-      !enabled
+      skip
     );
     await this.writeState(globalToggle, entryTokens);
   }
