@@ -9,6 +9,7 @@ import {
   GlobalToggleInfo,
   ScheduleEntry,
 } from "../types/common";
+import { contentKeys } from "./contentKeys";
 
 const MAX_ENTRIES = 10;
 const ENTRY_REGEX =
@@ -57,17 +58,6 @@ function parseRawValue(raw: string | undefined): FeederState | null {
   if (!match?.groups) return null;
   const { globalToggle, entries } = match.groups;
   return { globalToggle, entryTokens: entries.split(",").slice(1) };
-}
-
-/**
- * The feeder has no ids, and positions shift when its list changes, so an entry
- * is known by its content. Identical ones are numbered.
- */
-function entryKeys(entryTokens: string[]): string[] {
-  return entryTokens.map((token, index) => {
-    const before = entryTokens.slice(0, index).filter((t) => t === token);
-    return `${token}#${before.length}`;
-  });
 }
 
 function serialize(globalToggle: string, entryTokens: string[]): string {
@@ -131,7 +121,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
 
   getSchedule(): ScheduleEntry[] {
     const entryTokens = this.feederState?.entryTokens ?? [];
-    const keys = entryKeys(entryTokens);
+    const keys = contentKeys(entryTokens);
     const schedules: ScheduleEntry[] = [];
     for (let i = 0; i < entryTokens.length && i < MAX_ENTRIES; i++) {
       const parsed = parseEntryToken(entryTokens[i]);
@@ -182,7 +172,7 @@ export default class XiaomiSmartPetFeeder2 extends Device<XiaomiSmartPetFeeder2D
     update: (entry: Omit<ScheduleEntry, "key">) => string | null
   ): Promise<void> {
     const { globalToggle, entryTokens } = this.requireFeederState();
-    const index = entryKeys(entryTokens).indexOf(key);
+    const index = contentKeys(entryTokens).indexOf(key);
     const entry = parseEntryToken(entryTokens[index] ?? "");
     if (!entry) throw new Error("The entry is no longer in the schedule");
     const token = update(entry);

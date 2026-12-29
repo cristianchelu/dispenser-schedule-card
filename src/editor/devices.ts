@@ -5,6 +5,10 @@ import {
   getPetkitNativeStatusDisplay,
 } from "../devices/PetKitDevice";
 import { getPetlibroNativeStatusDisplay } from "../devices/PetLibroDevice";
+import {
+  DEFAULT_MAX_AMOUNT,
+  DEFAULT_MAX_ENTRIES,
+} from "../devices/TuyaLocalDevice";
 import type { DisplayConfigEntry } from "../types/common";
 import type { HomeAssistant } from "../types/ha";
 import type { HaFormSchema } from "./ha-form";
@@ -238,6 +242,37 @@ export const DEVICE_EDITORS: Record<DeviceType, DeviceEditorDescriptor> = {
         selector: {
           entity: { filter: { integration: "xiaomi_home", domain: "text" } },
         },
+      },
+    ],
+  },
+  "tuya-local": {
+    label: "Tuya Local (untested)",
+    kind: "entity",
+    docs: `${DOCS_BASE}/tuya-local.md`,
+    integration: "tuya_local",
+    schema: () => [
+      {
+        name: "entity",
+        required: true,
+        selector: {
+          entity: { filter: { integration: "tuya_local", domain: "text" } },
+        },
+      },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          {
+            name: "max_entries",
+            default: DEFAULT_MAX_ENTRIES,
+            selector: { number: { mode: "box", min: 1 } },
+          },
+          {
+            name: "max_amount",
+            default: DEFAULT_MAX_AMOUNT,
+            selector: { number: { mode: "box", min: 1 } },
+          },
+        ],
       },
     ],
   },

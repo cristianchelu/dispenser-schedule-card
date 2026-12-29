@@ -105,6 +105,7 @@ Alternatively, paste `{{ device_id('sensor.your_feeder_entity') }}` into
 | Xiaomi Smart Pet Feeder 2   | `xiaomi-smart-feeder-2` | [Xiaomi Home (official)](https://github.com/XiaoMi/ha_xiaomi_home)                          | [Full control 📖](docs/xiaomi-smart-feeder-2.md)                      |
 | PetLibro dry feeders        | `petlibro`              | [jjjonesjr33/petlibro](https://github.com/jjjonesjr33/petlibro)                             | [Full control 📖](docs/petlibro.md)                                   |
 | PetKit dry feeders          | `petkit`                | [Jezza34000/homeassistant_petkit](https://github.com/Jezza34000/homeassistant_petkit)       | [Full control[^2] 📖](docs/petkit.md)                                 |
+| Tuya feeders                | `tuya-local`            | [make-all/tuya-local](https://github.com/make-all/tuya-local)                               | [Untested, testers needed 📖](docs/tuya-local.md)                     |
 | Any OpenPetBowl feeder      | `openpetbowl`           | Any that follows the [convention](docs/openpetbowl.md)                                      | [Up to the integration 📖](docs/openpetbowl.md#use-it-with-this-card) |
 | DIY / Others                | `custom`                | Any ([Example ESPHome config](docs/dispenser-blueprint.yaml))                               | [Custom :) 📖](docs/custom.md)                                        |
 

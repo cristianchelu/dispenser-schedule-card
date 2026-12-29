@@ -187,11 +187,13 @@ export interface DeviceCapabilities {
 
 /**
  * Structured, opaque config error reported by a device. The `field` is a
- * YAML path (e.g. "device.entity") and is rendered verbatim through a
- * single generic, reusable translation key.
+ * YAML path (e.g. "device.entity") and is rendered verbatim, if the message
+ * mentions it at all.
  */
 export interface DeviceConfigError {
   field: string;
+  /** Translation key under `errors`. Default: `unresolved_field`. */
+  reason?: "unsupported";
 }
 
 export abstract class Device<

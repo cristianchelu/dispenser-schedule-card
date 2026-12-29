@@ -1111,8 +1111,11 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
     if (errors.length === 0) return nothing;
     return html`${errors.map((err) => {
       const message =
-        localize("errors.unresolved_field", "{field}", err.field) ??
-        `Could not auto-resolve ${err.field}. Specify it manually.`;
+        localize(
+          `errors.${err.reason ?? "unresolved_field"}`,
+          "{field}",
+          err.field
+        ) ?? `Could not auto-resolve ${err.field}. Specify it manually.`;
       return html`<ha-alert alert-type="error">${message}</ha-alert>`;
     })}`;
   }

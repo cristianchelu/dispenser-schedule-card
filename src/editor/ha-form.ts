@@ -6,6 +6,8 @@ export interface HaFormSelectorSchema {
   name: string;
   required?: boolean;
   selector: Record<string, unknown>;
+  /** Shown as the placeholder of an optional field. */
+  default?: unknown;
   /** Not part of HA's schema; read back by the editor's `computeHelper`. */
   helper?: string;
 }

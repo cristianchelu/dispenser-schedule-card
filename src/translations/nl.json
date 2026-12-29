@@ -50,7 +50,8 @@
     "past_unknown": "Onbekend (tijd verstreken)"
   },
   "errors": {
-    "unresolved_field": "Kon {field} niet automatisch oplossen. Geef het handmatig op."
+    "unresolved_field": "Kon {field} niet automatisch oplossen. Geef het handmatig op.",
+    "unsupported": "Niet ondersteund"
   },
   "editor": {
     "section": {

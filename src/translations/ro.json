@@ -51,7 +51,8 @@
     "past_unknown": "Necunoscut (ora a trecut)"
   },
   "errors": {
-    "unresolved_field": "Could not auto-resolve {field}. Specify it manually."
+    "unresolved_field": "Could not auto-resolve {field}. Specify it manually.",
+    "unsupported": "Incompatibil"
   },
   "editor": {
     "section": {

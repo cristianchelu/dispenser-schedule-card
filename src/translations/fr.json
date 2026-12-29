@@ -51,7 +51,8 @@
     "past_unknown": "Inconnue (heure passée)"
   },
   "errors": {
-    "unresolved_field": "Could not auto-resolve {field}. Specify it manually."
+    "unresolved_field": "Could not auto-resolve {field}. Specify it manually.",
+    "unsupported": "Non pris en charge"
   },
   "editor": {
     "section": {

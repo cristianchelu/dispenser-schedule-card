@@ -52,7 +52,8 @@
     "past_unknown": "Neznámé (po termínu)"
   },
   "errors": {
-    "unresolved_field": "Pole {field} se nepodařilo určit automaticky. Zadejte ho ručně."
+    "unresolved_field": "Pole {field} se nepodařilo určit automaticky. Zadejte ho ručně.",
+    "unsupported": "Nepodporováno"
   },
   "editor": {
     "section": {
