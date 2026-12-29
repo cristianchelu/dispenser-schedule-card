@@ -93,7 +93,7 @@ in the card keeps the days as they are.
 With `device_id` set, the card looks for the entity on that device that
 publishes the schedule: the integration's **Feeding schedule** switch. It is
 recognized by its attributes, which follow the
-[OpenPetBowl protocol](openpetbowl.md).
+[OpenPetBowl convention](openpetbowl.md).
 
 If you wish to override this, set `entity` by hand, for example:
 

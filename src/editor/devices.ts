@@ -38,7 +38,7 @@ export interface DeviceEditorDescriptor {
   schema(device: DeviceConfigDraft, hass?: HomeAssistant): HaFormSchema[];
 }
 
-/** Integrations with an entity that follows the OpenPetBowl protocol. */
+/** Integrations with an entity that follows the OpenPetBowl convention. */
 function openPetBowlIntegrations(hass: HomeAssistant | undefined): string[] {
   const platforms = Object.values(hass?.entities ?? {})
     .filter(

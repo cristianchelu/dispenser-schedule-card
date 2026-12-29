@@ -1,4 +1,4 @@
-# OpenPetBowl protocol
+# OpenPetBowl convention
 
 [← Back to main README](../README.md)
 
@@ -70,7 +70,7 @@ and icons for PetKit's own statuses.
 
 Use a `switch` if the whole schedule can be paused, with its state being
 whether the schedule is active. Otherwise a `sensor` or `binary_sensor` works,
-and its state has no meaning in the protocol.
+and its state has no meaning in the convention.
 
 | Attribute      | Type             | Required | Description                                                                                                        |
 | -------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
