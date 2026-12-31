@@ -10,6 +10,7 @@ import {
   GlobalToggleInfo,
   ScheduleEntry,
 } from "../types/common";
+import { hasValue } from "../types/ha";
 import { ALL_WEEKDAYS, Weekday } from "../types/weekday";
 import { contentKeys } from "./contentKeys";
 
@@ -148,10 +149,8 @@ export default class TuyaLocalDevice extends Device<TuyaLocalDeviceConfig> {
 
   /** Tell a plan the card can't read from a feeder that is offline. */
   getConfigErrors(): DeviceConfigError[] {
-    const state = this.hass.states[this.deviceConfig.entity]?.state;
-    const hasState =
-      state !== undefined && state !== "unknown" && state !== "unavailable";
-    return hasState && this.plan === null
+    const entity = this.hass.states[this.deviceConfig.entity];
+    return hasValue(entity) && this.plan === null
       ? [{ field: "device.entity", reason: "unsupported" }]
       : [];
   }

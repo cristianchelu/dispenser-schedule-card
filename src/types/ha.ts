@@ -42,6 +42,10 @@ export interface HassState {
   };
 }
 
+/** Whether an entity has a value to show, so not while offline or unread. */
+export const hasValue = (entity: HassState | undefined): entity is HassState =>
+  !!entity && !["unavailable", "unknown"].includes(entity.state);
+
 /** Home Assistant device registry (subset used by the card). */
 export interface HassDeviceEntry {
   model_id?: string | null;

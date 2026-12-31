@@ -12,7 +12,7 @@ import {
   ScheduleEntry,
   isEntryStatus,
 } from "../types/common";
-import { HomeAssistant } from "../types/ha";
+import { hasValue, HomeAssistant } from "../types/ha";
 
 export interface ServiceCallActionConfig {
   add?: string;
@@ -114,8 +114,7 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
   }
 
   isAvailable(): boolean {
-    const entity = this.hass.states[this.deviceConfig.entity];
-    return !!entity && !["unavailable", "unknown"].includes(entity.state);
+    return hasValue(this.hass.states[this.deviceConfig.entity]);
   }
 
   getSchedule(): ScheduleEntry[] {
@@ -167,7 +166,7 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
   getGlobalToggle(): GlobalToggleInfo | null {
     if (!this.deviceConfig.switch) return null;
     const switchEntity = this.hass.states[this.deviceConfig.switch];
-    if (!switchEntity) return null;
+    if (!hasValue(switchEntity)) return null;
     return { state: switchEntity.state === "on" };
   }
 

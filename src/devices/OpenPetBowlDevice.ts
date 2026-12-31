@@ -16,7 +16,7 @@ import {
   WeeklySchedulePolicy,
   isEntryStatus,
 } from "../types/common";
-import { HomeAssistant } from "../types/ha";
+import { hasValue, HomeAssistant } from "../types/ha";
 import { ALL_WEEKDAYS, sortWeekdays, Weekday } from "../types/weekday";
 
 const DOMAIN_PRIORITY: Record<string, number> = {
@@ -439,7 +439,7 @@ export default class OpenPetBowlDevice<
     const id = this.resolved.scheduleEntity;
     if (!id) return null;
     const st = this.hass.states[id];
-    if (!st) return null;
+    if (!hasValue(st)) return null;
     const on = st.state === "on" || st.state === "true";
     return { state: on };
   }
