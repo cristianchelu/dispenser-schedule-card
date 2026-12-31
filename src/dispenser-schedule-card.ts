@@ -344,11 +344,17 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
   }
 
   handleRemoveEntry(entry: ScheduleEntry) {
-    this._device.removeEntry(entry);
+    void this._device.inTurn(() => this._device.removeEntry(entry));
   }
 
   handleToggleEntry(entry: ScheduleEntry) {
-    this._device.toggleEntry(entry);
+    void this._device.inTurn(() => this._device.toggleEntry(entry));
+  }
+
+  handleSkipToday(entry: ScheduleEntry, skip: boolean) {
+    void this._device.inTurn(() =>
+      this._device.setEntrySkipForToday(entry, skip)
+    );
   }
 
   _handleRowMenuAction(entry: ScheduleEntry, ev: CustomEvent) {
@@ -364,10 +370,10 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
         this.handleToggleEntry(entry);
         break;
       case "skip_today":
-        void this._device.setEntrySkipForToday(entry, true);
+        this.handleSkipToday(entry, true);
         break;
       case "unskip_today":
-        void this._device.setEntrySkipForToday(entry, false);
+        this.handleSkipToday(entry, false);
         break;
     }
   }
@@ -395,11 +401,11 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
 
     this._isSaving = true;
     try {
-      if (entry.key === null) {
-        await this._device.addEntry(normalizedEntry);
-      } else {
-        await this._device.editEntry(normalizedEntry);
-      }
+      await this._device.inTurn(() =>
+        entry.key === null
+          ? this._device.addEntry(normalizedEntry)
+          : this._device.editEntry(normalizedEntry)
+      );
       // The dialog can be closed, and another one opened, before this is saved.
       if (this._originalEntry === form) this._editSchedule = null;
     } finally {
@@ -929,9 +935,10 @@ class DispenserScheduleCard extends LitElement implements EntryForm {
 
   /** Show the requested state at first, then whatever the feeder reports. */
   async handleGlobalToggle(ev: Event) {
-    this._requestedToggle = (ev.target as HTMLInputElement).checked;
+    const enabled = (ev.target as HTMLInputElement).checked;
+    this._requestedToggle = enabled;
     try {
-      await this._device.setGlobalToggle(this._requestedToggle);
+      await this._device.inTurn(() => this._device.setGlobalToggle(enabled));
       await new Promise((resolve) => setTimeout(resolve, TOGGLE_TIMEOUT_MS));
     } finally {
       this._requestedToggle = undefined;

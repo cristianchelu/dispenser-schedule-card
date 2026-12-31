@@ -1,4 +1,4 @@
-import { type HAColor, HomeAssistant } from "./ha";
+import { type HAColor, type HassState, HomeAssistant } from "./ha";
 import { appliesOnWeekday } from "./scheduleWeekdays";
 import { Weekday, getMinutesOfDay, getTodayWeekday } from "./weekday";
 
@@ -196,6 +196,9 @@ export interface DeviceConfigError {
   reason?: "unsupported";
 }
 
+/** How long Tuya Local gives a feeder to confirm a change. */
+const REPORT_TIMEOUT_MS = 5000;
+
 export abstract class Device<
   TDeviceConfig extends { type: string } = { type: string },
 > {
@@ -208,6 +211,48 @@ export abstract class Device<
   abstract readonly entryFields: EntryFieldDescriptor[];
 
   abstract getWatchedEntities(): string[];
+
+  private _lastChange: Promise<void> = Promise.resolve();
+  private _onUpdate = () => {};
+
+  /**
+   * Make one change at a time. Many replace the whole schedule, so each has to
+   * start from what the feeder reports after the last one.
+   */
+  inTurn(change: () => Promise<void>): Promise<void> {
+    let before: (HassState | undefined)[] = [];
+    const changed = this._lastChange.then(() => {
+      before = this.watchedStates();
+      return change();
+    });
+    this._lastChange = changed.then(
+      () => this.reportAfter(before),
+      // Nothing to wait for. Whoever asked for the change gets the error.
+      () => {}
+    );
+    return changed;
+  }
+
+  private watchedStates(): (HassState | undefined)[] {
+    return this.getWatchedEntities().map((id) => this.hass.states[id]);
+  }
+
+  /** Resolves once an entity differs from `before`, which may never happen. */
+  private reportAfter(before: (HassState | undefined)[]): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timeout);
+        this._onUpdate = () => {};
+        resolve();
+      };
+      const timeout = setTimeout(done, REPORT_TIMEOUT_MS);
+      this._onUpdate = () => {
+        const now = this.watchedStates();
+        if (now.some((state, i) => state !== before[i])) done();
+      };
+      this._onUpdate();
+    });
+  }
 
   /**
    * Structured config issues to surface at the top of the card. Default
@@ -223,6 +268,7 @@ export abstract class Device<
 
   updateHass(hass: HomeAssistant): void {
     this.hass = hass;
+    this._onUpdate();
   }
 
   abstract getSchedule(): ScheduleEntry[];
