@@ -166,8 +166,19 @@ const CARDS = {
     { ...RIGHT, y: 330 },
     { editing: true },
   ],
-  "form": [DAY, { ...RIGHT, y: 660 }, { editing: true }],
-  "form-changed": [DAY, { ...RIGHT, y: 1060 }, { editing: true }],
+  "form": [DAY, { ...RIGHT, y: 660 }, { editing: true }, { call_sound: true }],
+  "form-changed": [
+    DAY,
+    { ...RIGHT, y: 1060 },
+    { editing: true },
+    { call_sound: true },
+  ],
+  "form-sound": [
+    DAY,
+    { ...RIGHT, y: 1460 },
+    { editing: true },
+    { call_sound: true },
+  ],
 };
 
 const STUDIO = { scripts: [card], now: NOW, height: 2400 };
@@ -262,10 +273,16 @@ async function captureEnglish({ openStudio, parkMouse }, scheme) {
   const page = await openStudio({ ...STUDIO, scheme });
   await mountCards(page, CARDS);
   await page.evaluate(() => {
-    const { form, "form-changed": changed } = studio.cards;
-    for (const card of [form, changed])
+    const edits = {
+      "form": {},
+      "form-changed": { values: [5] },
+      "form-sound": { values: [5], callSound: true },
+    };
+    for (const [name, edit] of Object.entries(edits)) {
+      const card = studio.cards[name];
       card.handleEditEntry(card._schedules[2]);
-    changed._editSchedule = { ...changed._editSchedule, values: [5] };
+      card._editSchedule = { ...card._editSchedule, ...edit };
+    }
   });
   await page.waitForTimeout(1500);
   await parkMouse(page);

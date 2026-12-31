@@ -48,6 +48,13 @@ def item(popup, index):
     return x + width / 2, y + 24 + 40 * index
 
 
+def switch(d, name, label):
+    """Where to tap the switch that is on the same row as this label."""
+    _, y = d.text_center(name, label)
+    track = max((p for p in d.light[name]["out"] if p["k"] == "box" and abs(p["y"] + p["h"] / 2 - y) < 4), key=lambda p: p["w"])
+    return track["x"] + track["w"] / 2, y
+
+
 def at(point, dx, dy):
     return point[0] + dx, point[1] + dy
 
@@ -231,19 +238,25 @@ def skipping(d):
 
 def editing(d):
     """Edit a meal inside the card."""
-    scene = Scene(d, 8.5)
-    opened, edit, typed, saved = 1.2, 2.1, 3.3, 4.6
+    scene = Scene(d, 9.8)
+    opened, edit, typed, sound, saved = 1.2, 2.1, 3.3, 4.5, 5.9
     reset, end = scene.seconds - RESET, scene.seconds
     background = d.background("edit", 0, 0, TOP_HEIGHT)
     rows, (before, after) = d.split(["edit", "edit-saved"], 0, 0, TOP_HEIGHT)
-    form, (old, new) = d.split(["form", "form-changed"], 0, 0, TOP_HEIGHT)
+    form, (old, new, with_sound) = d.split(["form", "form-changed", "form-sound"], 0, 0, TOP_HEIGHT)
     menu_svg, button, popup = menu(d, "edit-menu", 0, 0)
     rows = rows.replace(background, "", 1) + scene.show(before, (0, saved), (reset, end), still=True) + scene.show(after, (saved, reset))
-    form = form.replace(background, "", 1) + scene.show(old, (0, typed), (reset, end)) + scene.show(new, (typed, reset), still=True)
+    form = (
+        form.replace(background, "", 1)
+        + scene.show(old, (0, typed), (reset, end))
+        + scene.show(new, (typed, sound))
+        + scene.show(with_sound, (sound, reset), still=True)
+    )
     scene.tap(opened, button)
     scene.tap(edit, item(popup, 0))
     scene.tap(typed, d.text_center("form-changed", "5"))
-    scene.tap(saved, d.text_center("form-changed", "Save"))
+    scene.tap(sound, switch(d, "form-sound", "Mealtime sound"))
+    scene.tap(saved, d.text_center("form-sound", "Save"))
     scene.add(
         background,
         scene.show(rows, (0, edit + 0.05), (saved + 0.05, end)),
