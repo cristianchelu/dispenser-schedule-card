@@ -43,7 +43,7 @@ test("Xiaomi 2 adds to an empty schedule and keeps an existing one", async () =>
   }
 });
 
-for (const state of ["unknown", "unavailable"]) {
+for (const state of ["unknown", "unavailable", "0;8;0;2;255"]) {
   test(`Xiaomi never reuses slot 0 while the schedule is ${state}`, async () => {
     const hass = fakeHass({ "sensor.feeder": state });
     const device = createDevice(XIAOMI, hass);
@@ -53,6 +53,14 @@ for (const state of ["unknown", "unavailable"]) {
     assert.deepEqual(hass.calls, []);
   });
 }
+
+test("Xiaomi adds to an empty schedule", async () => {
+  for (const state of ["", "[]"]) {
+    const hass = fakeHass({ "sensor.feeder": state });
+    await createDevice(XIAOMI, hass).addEntry(NEW_ENTRY);
+    assert.equal(hass.calls[0].data.id, 0);
+  }
+});
 
 test("Xiaomi adds to the first free slot", async () => {
   const hass = fakeHass({ "sensor.feeder": "0,8,0,2,255,2,12,0,2,255," });

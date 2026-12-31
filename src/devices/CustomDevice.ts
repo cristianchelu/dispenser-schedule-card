@@ -113,8 +113,15 @@ export default class CustomDevice extends Device<CustomDeviceConfig> {
     };
   }
 
+  /**
+   * Feeders differ in how they write an empty schedule, but one with entries
+   * has digits. If the pattern then finds none, it can't be read.
+   */
   isAvailable(): boolean {
-    return hasValue(this.hass.states[this.deviceConfig.entity]);
+    const entity = this.hass.states[this.deviceConfig.entity];
+    if (!hasValue(entity)) return false;
+    const isEmpty = !/\d/.test(entity.state);
+    return isEmpty || !!this.statusPattern.exec(entity.state)?.groups;
   }
 
   getSchedule(): ScheduleEntry[] {

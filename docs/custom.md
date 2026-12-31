@@ -149,6 +149,11 @@ The pattern is applied repeatedly with the global flag, so multiple entries
 can be packed into a single entity state. Up to `max_entries` matches are
 processed.
 
+An empty schedule can be any state without digits, such as an empty string or
+`[]`. If the state has digits but the pattern matches nothing, the card shows
+the schedule as unavailable and offers no editing, because a new entry could
+overwrite one it can't see.
+
 Example regex (matches the Xiaomi `mmgg.feeder.fi1` state format):
 
 ```regex
